@@ -1,0 +1,202 @@
+import { useEffect, useRef, useState } from 'react'
+import { UNLIMITED, clueProblem, endTurn, giveClue, remaining, reveal, toLobby } from './game.js'
+import { TEAMS, kindClass, kindName } from './teams.js'
+import { read, write } from './identity.js'
+import { TeamPanel, Name } from './Roster.jsx'
+import { useShare } from './Share.jsx'
+import { begin } from './Lobby.jsx'
+
+const countText = (n) => (n === UNLIMITED ? '∞' : n)
+
+function statusFor(state, me) {
+  const turn = `الفريق ${TEAMS[state.turn].name}`
+  if (state.phase === 'over') return `فاز الفريق ${TEAMS[state.winner].name}`
+  const mine = me.team === state.turn
+  if (state.step === 'clue') {
+    if (!mine) return `قائد ${turn} يفكر في تلميح`
+    return me.role === 'lead' ? 'أعطِ فريقك تلميحًا' : 'انتظر تلميح قائدك'
+  }
+  if (!mine) return `${turn} يخمّن`
+  return me.role === 'lead' ? 'فريقك يخمّن الآن' : 'خمّنوا: المس بطاقة ثم اكشفها'
+}
+
+/** عدّاد الدور. يبدأ من لحظة وصول الدور إلى هذا الجهاز، فلا يتأثر باختلاف الساعات. */
+function useCountdown(state, room, mayEnforce) {
+  const { timer } = state.settings
+  const step = state.phase === 'play' && timer ? `${state.gameId}:${state.turnNo}:${state.step}` : null
+  const seen = useRef({ step: undefined, at: 0, live: false })
+  const [left, setLeft] = useState(null)
+
+  useEffect(() => {
+    if (!step) return setLeft(null)
+    const now = Date.now()
+    const live = seen.current.step !== undefined || Math.abs(now - state.stepAt) < 3000
+    seen.current = { step, live, at: live ? now : Math.min(now, Math.max(state.stepAt, now - timer * 1000)) }
+    const tick = () => {
+      const rest = Math.ceil((seen.current.at + timer * 1000 - Date.now()) / 1000)
+      setLeft(Math.max(0, rest))
+      if (rest <= 0 && seen.current.live && mayEnforce) {
+        room.dispatch((s) => (`${s.gameId}:${s.turnNo}:${s.step}` === step ? endTurn(s, { reason: 'time' }) : null))
+      }
+    }
+    tick()
+    const t = setInterval(tick, 500)
+    return () => clearInterval(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, timer, mayEnforce, room])
+  return left
+}
+
+export function Table({ room, state, players, me, canHost, onLeave }) {
+  const [copied, share] = useShare()
+  const { teams } = state.settings
+  const over = state.phase === 'over'
+  const list = Array.from({ length: teams }, (_, i) => i)
+
+  // من رأى مفتاح الألوان في هذه اللعبة يبقى قائدًا أو متفرجًا حتى نهايتها.
+  const keyName = `shifra:key:${room.code}`
+  const isLead = me.role === 'lead'
+  useEffect(() => {
+    if (isLead && state.phase === 'play') write(sessionStorage, keyName, state.gameId)
+  }, [isLead, state.phase, state.gameId, keyName])
+  const sawKey = isLead || read(sessionStorage, keyName) === state.gameId
+
+  const turnKey = `${state.gameId}:${state.turnNo}`
+  const myTurn = !over && me.team === state.turn
+  const canGuess = myTurn && me.role === 'guess' && state.step === 'guess'
+  const canClue = myTurn && isLead && state.step === 'clue'
+  // لا أحد متصل ليلعب هذا الدور، فيستطيع صاحب الغرفة تخطيه.
+  const stuck = !players.some((p) => p.online && p.team === state.turn && p.role === (state.step === 'clue' ? 'lead' : 'guess'))
+  const left = useCountdown(state, room, canHost || myTurn)
+
+  const myMarks = me.marks?.k === turnKey ? me.marks.i : []
+  const marksOn = (i) => players.filter((p) => p.team === state.turn && p.marks?.k === turnKey && p.marks.i.includes(i))
+  const toggle = (i) =>
+    room.updateMe({ marks: { k: turnKey, i: myMarks.includes(i) ? myMarks.filter((x) => x !== i) : [...myMarks, i] } })
+  const show = (i) => room.dispatch((s) => reveal(s, { team: me.team, index: i, by: me.name }))
+
+  const tint = TEAMS[over ? state.winner : state.turn].key
+  const watchers = players.filter((p) => p.online && p.team == null)
+
+  return (
+    <main className={`table t-${tint}${over ? ' over' : ''}`}>
+      <header className="top">
+        <span className="brand">شيفرة</span>
+        <button className="btn quiet" onClick={share}>{copied ? 'نُسخ الرابط' : <bdi className="code">{room.code}</bdi>}</button>
+        {canHost && !over && <button className="btn quiet" onClick={() => confirm('ترجعون إلى اختيار الفرق وتنتهي هذه اللعبة؟') && room.dispatch(toLobby)}>أنهِ اللعبة</button>}
+        <button className="btn quiet" onClick={onLeave}>اخرج</button>
+      </header>
+
+      <div className="scores" aria-hidden="true">
+        {list.map((t) => (
+          <span key={t} className={`score t-${TEAMS[t].key}${!over && state.turn === t ? ' now' : ''}${state.out.includes(t) ? ' out' : ''}`}>
+            {state.out.includes(t) ? 'خرج' : remaining(state, t)}
+          </span>
+        ))}
+      </div>
+
+      <div className="status" aria-live="polite">
+        <p>{statusFor(state, me)}</p>
+        {left != null && <span className={`clock${left <= 10 ? ' low' : ''}`}>{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span>}
+      </div>
+
+      <div className="play">
+        <div className={`board c${state.cards.length}`} style={{ '--long': state.cards.length / 5 }}>
+          {state.cards.map((c, i) => (
+            <Tile key={`${state.gameId}-${i}`} card={c} index={i} known={isLead || over} marks={c.r || over ? [] : marksOn(i)}
+              canGuess={canGuess} marked={myMarks.includes(i)} onMark={toggle} onReveal={show} />
+          ))}
+        </div>
+
+        <div className="dock">
+          {canClue && <ClueForm key={turnKey} state={state} onGive={(word, count) => room.dispatch((s) => giveClue(s, { team: me.team, word, count, by: me.name }))} />}
+          {state.clue && (
+            <div className="clue">
+              <strong>{state.clue.w}</strong><b>{countText(state.clue.n)}</b>
+              {canGuess && <button className="btn" onClick={() => room.dispatch((s) => (s.turnNo === state.turnNo ? endTurn(s, { by: me.name }) : null))}>أنهِ الدور</button>}
+            </div>
+          )}
+          {over && canHost && (
+            <div className="again">
+              <button className="btn main" onClick={() => begin(room)}>العب من جديد</button>
+              <button className="btn" onClick={() => room.dispatch(toLobby)}>غيّر الفرق</button>
+            </div>
+          )}
+          {!over && canHost && (!myTurn || stuck) && (
+            <button className="btn quiet skip" onClick={() => room.dispatch((s) => (s.turnNo === state.turnNo ? endTurn(s, { by: me.name }) : null))}>تخطَّ دور الفريق {TEAMS[state.turn].name}</button>
+          )}
+        </div>
+      </div>
+
+      <aside className="side">
+        <div className={`teams n${teams}`}>
+          {list.map((t) => <TeamPanel key={t} team={t} state={state} players={players} me={me} room={room} sawKey={sawKey} />)}
+        </div>
+        {watchers.length > 0 && (
+          <section className="watchers"><h3>يتفرجون</h3><ul>{watchers.map((p) => <Name key={p.id} p={p} me={me} />)}</ul></section>
+        )}
+        <Log log={state.log} />
+      </aside>
+    </main>
+  )
+}
+
+function Tile({ card, index, known, marks, canGuess, marked, onMark, onReveal }) {
+  const shown = card.r || known
+  const cls = ['tile', card.r ? 'open' : known ? 'known' : 'shut', shown && `tile-${kindClass(card.k)}`, marked && 'marked', card.w.length > 7 && 'long']
+  return (
+    <div className={cls.filter(Boolean).join(' ')} style={{ '--i': index }}>
+      <button className="face" disabled={!canGuess || card.r} aria-pressed={canGuess && !card.r ? marked : undefined}
+        aria-label={`${card.w}${shown ? `، ${kindName(card.k)}` : ''}${card.r ? '، مكشوفة' : ''}`} onClick={() => onMark(index)}>
+        <b>{card.w}</b>
+      </button>
+      {marks.length > 0 && <span className="marks">{marks.map((p) => p.name).join('، ')}</span>}
+      {marked && canGuess && !card.r && <button className="reveal" onClick={() => onReveal(index)} aria-label={`اكشف ${card.w}`}>اكشف</button>}
+    </div>
+  )
+}
+
+function ClueForm({ state, onGive }) {
+  const [word, setWord] = useState('')
+  const [count, setCount] = useState('1')
+  const [error, setError] = useState('')
+  const submit = (e) => {
+    e.preventDefault()
+    const problem = clueProblem(state, word)
+    if (problem) return setError(problem)
+    onGive(word, count === UNLIMITED ? UNLIMITED : Number(count))
+  }
+  return (
+    <form className="clueform" onSubmit={submit}>
+      <input aria-label="كلمة التلميح" placeholder="تلميح من كلمة واحدة" value={word} maxLength={24} autoComplete="off"
+        onChange={(e) => { setWord(e.target.value); setError('') }} />
+      <select aria-label="عدد البطاقات" value={count} onChange={(e) => setCount(e.target.value)}>
+        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => <option key={n}>{n}</option>)}
+        <option value={UNLIMITED}>∞</option>
+      </select>
+      <button className="btn main">أعطِ التلميح</button>
+      {error && <p className="error" role="alert">{error}</p>}
+    </form>
+  )
+}
+
+function Log({ log }) {
+  if (!log.length) return null
+  return (
+    <section className="log">
+      <h3>ما حدث</h3>
+      <ol>
+        {log.map((e, i) => (
+          <li key={i}>
+            <i className={`dot t-${TEAMS[e.team].key}`} aria-label={`الفريق ${TEAMS[e.team].name}`} />
+            {e.t === 'clue' && <span>{e.by}: <b>{e.w}</b> {countText(e.n)}</span>}
+            {e.t === 'reveal' && <span>{e.by} كشف <b className={`word tile-${kindClass(e.k)}`}>{e.w}</b></span>}
+            {e.t === 'out' && <span>بطاقة سوداء، خرج الفريق {TEAMS[e.team].name}</span>}
+            {e.t === 'pass' && <span>{e.by} أنهى الدور</span>}
+            {e.t === 'time' && <span>انتهى الوقت</span>}
+          </li>
+        )).reverse()}
+      </ol>
+    </section>
+  )
+}
