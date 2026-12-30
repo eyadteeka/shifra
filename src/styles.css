@@ -195,7 +195,7 @@ fieldset:disabled .seg button[aria-pressed='false'] { opacity: 0.5; }
 
 /* الطاولة */
 .table { position: relative; min-height: 100dvh; padding: 0.5rem; display: grid; gap: 0.5rem; align-content: start; }
-.table::before { content: ''; position: absolute; z-index: -1; inset: 0 0 auto; height: 230px; background: url('./assets/castle.svg') center 14px / auto 190px no-repeat; }
+.table::before { content: ''; position: absolute; z-index: -1; inset: 0 0 auto; height: 230px; background: url('./assets/castle.svg') center 14px / auto 190px no-repeat; opacity: 0.14; }
 .table .top .btn { min-height: 40px; padding-inline: 0.8rem; font-size: 0.9rem; }
 
 .scores { display: flex; gap: 6px; }
