@@ -156,11 +156,11 @@ export function Table({ room, state, players, everyone, me, canHost, manage, onL
 }
 
 /** كشف كبير يراه الجميع لحظة قلب البطاقة، ثم يختفي وحده. لا يظهر لمن دخل بعد الكشف. */
-const ORNAMENTS = Object.values(import.meta.glob('./assets/ornament-*.webp', { eager: true, import: 'default' }))
+const CARDS = Object.values(import.meta.glob('./assets/card-*.webp', { eager: true, import: 'default' }))
 
 function Spotlight({ state }) {
-  // تُحمَّل الزخارف الكبيرة مسبقًا حتى لا تظهر أول بطاقة بلا زخرفة.
-  useEffect(() => ORNAMENTS.forEach((src) => { new Image().src = src }), [])
+  // تُحمَّل البطاقات الكبيرة مسبقًا حتى لا تظهر أول بطاقة بلا صورة.
+  useEffect(() => CARDS.forEach((src) => { new Image().src = src }), [])
   const count = state.log.filter((e) => e.t === 'reveal').length
   const seen = useRef({ game: state.gameId, count })
   const [card, setCard] = useState(null)
