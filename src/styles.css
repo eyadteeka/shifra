@@ -214,14 +214,15 @@ fieldset:disabled .seg button[aria-pressed='false'] { opacity: 0.5; }
 .table:not(.over):has(.known) .open .face { filter: brightness(0.6) saturate(0.7); }
 .over .known .face { opacity: 0.8; animation: turn 0.5s calc(var(--i) * 25ms) both; }
 
-/* المكشوفة: الرسمة فوق والكلمة على شريط تحتها */
+/* المكشوفة: الحيوان فوق والكلمة على شريط تحتها */
 .drawn .face { place-items: end center; }
 .drawn .face b { margin-bottom: 2px; }
-.art { position: absolute; inset: 3px 0 34%; margin: auto; height: 60%; max-width: 86%; filter: drop-shadow(0 0 1px #fff3d9) drop-shadow(0 1px 1px rgb(0 0 0 / 0.45)); }
+.art { position: absolute; inset: 3px 0 34%; margin: auto; height: 60%; max-width: 86%; }
+.drawn .face::before { opacity: 0.2; }
 
 .spotlight { position: fixed; inset: 0; z-index: 8; display: grid; place-items: center; pointer-events: none; }
 .flip { width: min(58vw, 250px); aspect-ratio: 4 / 5; padding: 1rem; border-radius: 18px; display: grid; grid-template-rows: 1fr auto auto; justify-items: center; align-items: center; color: var(--on); background: var(--pat) center, linear-gradient(var(--hi), var(--c)); background-blend-mode: soft-light; box-shadow: inset 0 0 0 4px var(--gold), 0 18px 50px rgb(0 0 0 / 0.6); animation: spot 1.7s both; }
-.flip img { width: 68%; filter: drop-shadow(0 0 2px #fff3d9) drop-shadow(0 4px 5px rgb(0 0 0 / 0.4)); }
+.flip img { width: 84%; filter: drop-shadow(0 4px 5px rgb(0 0 0 / 0.4)); }
 .flip b { grid-row: 2; font: 400 2.3rem/1.2 Lalezar, sans-serif; }
 .flip span { grid-row: 3; font-weight: 600; }
 .flip.tile-black { background: linear-gradient(transparent 45%, #0b0909 80%), url('./assets/assassin.svg') center 15% / cover; box-shadow: inset 0 0 0 4px #d8432f, 0 18px 50px rgb(0 0 0 / 0.7); }

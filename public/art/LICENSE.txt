@@ -1,7 +1,5 @@
-own-*.svg were drawn for this game.
-flag-*.svg come from Circle Flags, Copyright (c) HatScripts.
-All other files come from Fluent Emoji, Copyright (c) Microsoft Corporation.
-Both sets are used under the MIT License:
+The animal outlines are derived from Fluent Emoji, Copyright (c) Microsoft Corporation,
+used under the MIT License. The ornament was drawn for this game.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
