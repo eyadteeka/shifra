@@ -81,7 +81,7 @@ export function Table({ room, state, players, me, canHost, onLeave }) {
   return (
     <main className={`table t-${tint}${over ? ' over' : ''}`}>
       <header className="top">
-        <span className="brand">شيفرة</span>
+        <span className="brand">Codenames</span>
         <button className="btn quiet" onClick={share}>{copied ? 'نُسخ الرابط' : <bdi className="code">{room.code}</bdi>}</button>
         {canHost && !over && <button className="btn quiet" onClick={() => confirm('ترجعون إلى اختيار الفرق وتنتهي هذه اللعبة؟') && room.dispatch(toLobby)}>أنهِ اللعبة</button>}
         <button className="btn quiet" onClick={onLeave}>اخرج</button>

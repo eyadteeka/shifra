@@ -8,7 +8,7 @@ export function useShare() {
   const share = async () => {
     try {
       if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-        await navigator.share({ title: 'شيفرة', url: link() })
+        await navigator.share({ title: 'Codenames', url: link() })
         return
       }
       await navigator.clipboard.writeText(link())

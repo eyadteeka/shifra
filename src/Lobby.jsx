@@ -31,7 +31,7 @@ export function Lobby({ room, state, players, me, canHost, onLeave }) {
   return (
     <main className="lobby">
       <header className="top">
-        <span className="brand">شيفرة</span>
+        <span className="brand">Codenames</span>
         <button className="btn quiet" onClick={onLeave}>اخرج</button>
       </header>
 

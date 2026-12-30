@@ -2,7 +2,10 @@ import { useState } from 'react'
 import { cleanCode } from './room.js'
 import { read } from './identity.js'
 
-const LETTERS = [['ش', 'red'], ['ي', 'blue'], ['ف', 'glaze'], ['ر', 'green'], ['ة', 'yellow']]
+const ROWS = [
+  [['C', 'red'], ['O', 'glaze'], ['D', 'blue'], ['E', 'yellow']],
+  [['N', 'green'], ['A', 'black'], ['M', 'yellow'], ['E', 'red'], ['S', 'blue']],
+]
 
 export function Home({ code, onEnter, onForget }) {
   const [name, setName] = useState(() => read(localStorage, 'shifra:name', ''))
@@ -19,12 +22,17 @@ export function Home({ code, onEnter, onForget }) {
 
   return (
     <main className="home">
-      <h1 className="wordmark" aria-label="شيفرة">
-        {LETTERS.map(([l, c], i) => (
-          <span key={c} className={`letter tile-${c}`} style={{ '--i': i }} aria-hidden="true"><b>{l}</b></span>
+      <h1 className="wordmark" aria-label="Codenames">
+        {ROWS.map((row, r) => (
+          <span key={r} className="wordrow" aria-hidden="true">
+            {row.map(([l, c], i) => (
+              <span key={i} className={`letter tile-${c}`} style={{ '--i': r * 4 + i }}><b>{l}</b></span>
+            ))}
+          </span>
         ))}
       </h1>
       <p className="tagline">كلمة واحدة تكشف بطاقات فريقك. من فريقين إلى أربعة.</p>
+      <p className="unofficial">نسخة عربية غير رسمية</p>
 
       <form className="entry" onSubmit={(e) => { e.preventDefault(); go(code || (typed ? typed : undefined)) }}>
         <label htmlFor="name">اسمك</label>
