@@ -127,7 +127,7 @@ fieldset:disabled .seg button[aria-pressed='false'] { opacity: 0.5; }
 .score.out { font-size: 1rem; line-height: 2.25; filter: saturate(0.3); opacity: 0.6; }
 
 .play { display: grid; gap: 0.6rem; min-width: 0; align-content: start; }
-.board { display: grid; gap: 5px; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: clamp(46px, calc((100dvh - 250px) / var(--long) - 5px), 92px); }
+.board { display: grid; gap: 5px; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows: clamp(46px, calc((100dvh - 250px) / var(--rows) - 5px), 92px); }
 .tile { position: relative; min-width: 0; }
 .face {
   position: relative; width: 100%; height: 100%; padding: 2px; border: 0; border-radius: 7px; display: grid; place-items: center;
@@ -136,6 +136,11 @@ fieldset:disabled .seg button[aria-pressed='false'] { opacity: 0.5; }
 .face:disabled { cursor: default; }
 .face b { position: relative; font-weight: 600; font-size: clamp(0.78rem, 3.5vw, 1.2rem); line-height: 1.35; white-space: nowrap; }
 .tile.long .face b { font-size: clamp(0.66rem, 2.9vw, 1.05rem); }
+/* ستة أعمدة على الهاتف: البطاقة أضيق، فيصغر الخط مع طول الكلمة لا مع كل الكلمات. */
+.c36 .face { padding: 0; }
+.c36 .face b { font-size: clamp(0.68rem, 3.4vw, 1.2rem); }
+.c36 .mid .face b { font-size: clamp(0.6rem, 3vw, 1.2rem); }
+.c36 .long .face b { font-size: clamp(0.52rem, 2.65vw, 1.05rem); }
 .shut .face::before { content: none; }
 .shut .face:not(:disabled):hover { background: #fff; }
 .marked .face { box-shadow: inset 0 0 0 3px var(--c, var(--ink)), inset 0 -4px 0 rgb(0 0 0 / 0.13); }
@@ -185,9 +190,12 @@ fieldset:disabled .seg button[aria-pressed='false'] { opacity: 0.5; }
   .side .team { grid-template-columns: 1fr 1fr; gap: 0.3rem 0.6rem; padding: 0.55rem 0.8rem 0.7rem; }
   .side .team > header { grid-column: 1 / -1; }
   .side .team.now { box-shadow: inset 0 0 0 3px #fff; }
-  .board { gap: 8px; grid-template-columns: repeat(var(--long), minmax(0, 1fr)); grid-auto-rows: clamp(64px, calc((100dvh - 290px) / 5), 150px); }
+  .board { gap: 8px; grid-auto-rows: clamp(64px, calc((100dvh - 290px) / var(--rows)), 150px); }
+  .c45 { grid-template-columns: repeat(9, minmax(0, 1fr)); grid-auto-rows: clamp(64px, calc((100dvh - 290px) / 5), 150px); }
   .face b { font-size: clamp(0.95rem, 1.6vw, 1.5rem); }
   .tile.long .face b { font-size: clamp(0.85rem, 1.35vw, 1.3rem); }
+  .c36 :is(.tile, .mid) .face b { font-size: clamp(0.85rem, 1.35vw, 1.4rem); }
+  .c36 .long .face b { font-size: clamp(0.8rem, 1.15vw, 1.2rem); }
   .c45 .face b { font-size: clamp(0.85rem, 1.25vw, 1.35rem); }
   .c45 .long .face b { font-size: clamp(0.72rem, 1vw, 1.1rem); }
   .marks { font-size: 0.75rem; }

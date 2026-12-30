@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { WORDS } from './words.js'
 import {
-  BLACK, LAYOUTS, NEUTRAL, UNLIMITED, activeTeams, clueProblem, deal, endTurn, giveClue,
-  lobbyState, normalize, randomSeats, remaining, reveal, startGame,
+  BLACK, LAYOUTS, NEUTRAL, TEAM_CHOICES, UNLIMITED, activeTeams, clueProblem, deal, endTurn, giveClue,
+  lobbyState, mayAct, normalize, randomSeats, remaining, reveal, startGame, visibleCards,
 } from './game.js'
 
 const game = (teams, kinds) => {
   const s = startGame({ ...lobbyState('h'), settings: { teams, timer: 0 } }, { rnd: () => 0 })
   return kinds ? { ...s, turn: 0, cards: kinds.map((k, i) => ({ w: `كلمة${i}`, k, r: false })) } : s
 }
-const clue = (s, count = 2) => giveClue(s, { team: s.turn, word: 'تلميح', count, by: 'أ' })
-const pick = (s, index) => reveal(s, { team: s.turn, index, by: 'ب' })
+const clue = (s, count = 2) => giveClue(s, { team: s.turn, role: 'lead', word: 'تلميح', count, by: 'أ' })
+const pick = (s, index) => reveal(s, { team: s.turn, role: 'guess', index, by: 'ب' })
+const skip = (s) => endTurn(s, { reason: 'skip' })
 
 describe('الكلمات', () => {
   it('بلا تكرار وتكفي عدة ألعاب', () => {
@@ -28,7 +29,7 @@ describe('الكلمات', () => {
 })
 
 describe('التوزيع', () => {
-  it.each([[2, 25, 2], [3, 35, 3], [4, 45, 3]])('%i فرق: %i بطاقة و%i سوداء', (teams, cards, black) => {
+  it.each([[2, 25, 1, 7], [3, 36, 2, 9], [4, 45, 3, 10]])('%i فرق: %i بطاقة و%i سوداء و%i محايدة', (teams, cards, black, neutral) => {
     for (let start = 0; start < teams; start++) {
       const d = deal(teams, start)
       expect(d).toHaveLength(cards)
@@ -36,7 +37,20 @@ describe('التوزيع', () => {
       expect(d.filter((c) => c.k === BLACK)).toHaveLength(black)
       LAYOUTS[teams].counts.forEach((n, i) =>
         expect(d.filter((c) => c.k === (start + i) % teams)).toHaveLength(n))
-      expect(d.filter((c) => c.k === NEUTRAL).length).toBeGreaterThan(5)
+      expect(d.filter((c) => c.k === NEUTRAL)).toHaveLength(neutral)
+    }
+  })
+  it('المعروض فريقان أو ثلاثة، واللوح مستطيل كامل', () => {
+    expect(TEAM_CHOICES).toEqual([2, 3])
+    expect([LAYOUTS[2].cols, LAYOUTS[3].cols]).toEqual([5, 6])
+    for (const { cards, cols } of Object.values(LAYOUTS)) expect(cards % cols).toBe(0)
+  })
+  it('من يبدأ يحمل بطاقة إضافية', () => {
+    for (const teams of TEAM_CHOICES) {
+      for (let g = 0; g < 50; g++) {
+        const s = startGame({ ...lobbyState('h'), settings: { teams, timer: 0 } })
+        for (let t = 0; t < teams; t++) expect(remaining(s, t)).toBe(t === s.turn ? 9 : 8)
+      }
     }
   })
   it('يتجنب كلمات الألعاب السابقة', () => {
@@ -56,8 +70,8 @@ describe('التلميح', () => {
   })
   it('لا يعطيه إلا الفريق صاحب الدور', () => {
     const s = game(2)
-    expect(giveClue(s, { team: 1 - s.turn, word: 'تعليم', count: 1 })).toBeNull()
-    expect(giveClue(clue(s), { team: s.turn, word: 'تعليم', count: 1 })).toBeNull()
+    expect(giveClue(s, { team: 1 - s.turn, role: 'lead', word: 'تعليم', count: 1 })).toBeNull()
+    expect(giveClue(clue(s), { team: s.turn, role: 'lead', word: 'تعليم', count: 1 })).toBeNull()
   })
 })
 
@@ -88,7 +102,7 @@ describe('الكشف', () => {
   it('السوداء مع أكثر من فريقين تُخرج الفريق وحده', () => {
     let s = pick(clue(game(3, [0, 1, 2, BLACK, BLACK])), 3)
     expect(s).toMatchObject({ phase: 'play', turn: 1, out: [0] })
-    s = endTurn(endTurn(s))
+    s = skip(skip(s))
     expect(s.turn).toBe(1)
     s = pick(clue(s), 0) // بطاقة الفريق الخارج لا تمنحه الفوز
     expect(s).toMatchObject({ phase: 'play', turn: 2 })
@@ -98,6 +112,50 @@ describe('الكشف', () => {
     const s = game(2, [0, 0, 1])
     expect(pick(s, 0)).toBeNull()
     expect(pick(pick(clue(s), 0), 0)).toBeNull()
+  })
+})
+
+describe('الصلاحيات', () => {
+  it('القائد يلمّح ولا يخمّن، واللاعب يخمّن ولا يلمّح', () => {
+    const s = game(2, [0, 0, 1])
+    expect(giveClue(s, { team: 0, role: 'guess', word: 'تعليم', count: 1 })).toBeNull()
+    expect(reveal(clue(s), { team: 0, role: 'lead', index: 0 })).toBeNull()
+    expect(reveal(clue(s), { team: 0, role: 'guess', index: 0 })).not.toBeNull()
+  })
+  it('لا أحد يلعب خارج دوره ولا بلا مقعد', () => {
+    const s = clue(game(3, [0, 0, 1, 2]))
+    for (const role of ['lead', 'guess']) {
+      expect(reveal(s, { team: 1, role, index: 0 })).toBeNull()
+      expect(endTurn(s, { team: 1, role })).toBeNull()
+    }
+    expect(reveal(s, { team: null, role: null, index: 0 })).toBeNull()
+    expect(mayAct(s)).toBe(false)
+  })
+  it('إنهاء الدور للاعب بعد التلميح، والتخطي وانتهاء الوقت في أي وقت', () => {
+    const s = game(2, [0, 0, 1])
+    expect(endTurn(s, { team: 0, role: 'guess' })).toBeNull()
+    expect(endTurn(clue(s), { team: 0, role: 'lead' })).toBeNull()
+    expect(endTurn(clue(s), { team: 0, role: 'guess' }).turn).toBe(1)
+    expect(endTurn(s, { reason: 'skip' }).turn).toBe(1)
+    expect(endTurn(s, { reason: 'time' }).turn).toBe(1)
+  })
+  it('الفريق المستبعد لا يلعب حتى لو وصله الدور', () => {
+    const s = { ...pick(clue(game(3, [0, 1, 2, BLACK, BLACK])), 3), turn: 0 }
+    expect(clue(s)).toBeNull()
+    expect(pick({ ...s, step: 'guess' }, 0)).toBeNull()
+    expect(endTurn({ ...s, step: 'guess' }, { team: 0, role: 'guess' })).toBeNull()
+  })
+  it('السوداء الثانية مع ثلاثة فرق تعلن الباقي فائزًا', () => {
+    const s = pick(clue(game(3, [0, 1, 2, BLACK, BLACK])), 3)
+    expect(pick(clue(s), 4)).toMatchObject({ phase: 'over', winner: 2, out: [0, 1] })
+  })
+  it('الألوان المخفية للقادة فقط، ومنهم قائد الفريق المستبعد، ثم للجميع عند النهاية', () => {
+    const s = pick(clue(game(3, [0, 1, 2, BLACK, BLACK])), 3)
+    for (const role of ['guess', null]) expect(visibleCards(s, role).map((c) => c.k)).toEqual([null, null, null, BLACK, null])
+    expect(visibleCards(s, 'lead').map((c) => c.k)).toEqual([0, 1, 2, BLACK, BLACK])
+    const over = pick(clue(s), 1)
+    expect(over.phase).toBe('over')
+    expect(visibleCards(over, 'guess').map((c) => c.k)).toEqual([0, 1, 2, BLACK, BLACK])
   })
 })
 

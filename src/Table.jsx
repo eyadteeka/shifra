@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { UNLIMITED, clueProblem, endTurn, giveClue, remaining, reveal, toLobby } from './game.js'
+import { LAYOUTS, UNLIMITED, clueProblem, endTurn, giveClue, mayAct, remaining, reveal, toLobby, visibleCards } from './game.js'
 import { TEAMS, kindClass, kindName } from './teams.js'
 import { read, write } from './identity.js'
 import { TeamPanel, Name } from './Roster.jsx'
@@ -50,6 +50,7 @@ function useCountdown(state, room, mayEnforce) {
 export function Table({ room, state, players, me, canHost, onLeave }) {
   const [copied, share] = useShare()
   const { teams } = state.settings
+  const { cols } = LAYOUTS[teams]
   const over = state.phase === 'over'
   const list = Array.from({ length: teams }, (_, i) => i)
 
@@ -63,17 +64,19 @@ export function Table({ room, state, players, me, canHost, onLeave }) {
 
   const turnKey = `${state.gameId}:${state.turnNo}`
   const myTurn = !over && me.team === state.turn
-  const canGuess = myTurn && me.role === 'guess' && state.step === 'guess'
-  const canClue = myTurn && isLead && state.step === 'clue'
+  const canGuess = state.step === 'guess' && mayAct(state, me)
+  const canClue = state.step === 'clue' && mayAct(state, me)
   // لا أحد متصل ليلعب هذا الدور، فيستطيع صاحب الغرفة تخطيه.
   const stuck = !players.some((p) => p.online && p.team === state.turn && p.role === (state.step === 'clue' ? 'lead' : 'guess'))
+  // من خرج فريقه لا يتدخل في أدوار غيره، إلا إن توقفت اللعبة ولا أحد يحركها.
+  const canSkip = !over && canHost && (state.out.includes(me.team) ? stuck : !myTurn || stuck)
   const left = useCountdown(state, room, canHost || myTurn)
 
   const myMarks = me.marks?.k === turnKey ? me.marks.i : []
   const marksOn = (i) => players.filter((p) => p.team === state.turn && p.marks?.k === turnKey && p.marks.i.includes(i))
   const toggle = (i) =>
     room.updateMe({ marks: { k: turnKey, i: myMarks.includes(i) ? myMarks.filter((x) => x !== i) : [...myMarks, i] } })
-  const show = (i) => room.dispatch((s) => reveal(s, { team: me.team, index: i, by: me.name }))
+  const show = (i) => room.dispatch((s) => reveal(s, { team: me.team, role: me.role, index: i, by: me.name }))
 
   const tint = TEAMS[over ? state.winner : state.turn].key
   const watchers = players.filter((p) => p.online && p.team == null)
@@ -101,19 +104,19 @@ export function Table({ room, state, players, me, canHost, onLeave }) {
       </div>
 
       <div className="play">
-        <div className={`board c${state.cards.length}`} style={{ '--long': state.cards.length / 5 }}>
-          {state.cards.map((c, i) => (
+        <div className={`board c${state.cards.length}`} style={{ '--cols': cols, '--rows': state.cards.length / cols }}>
+          {visibleCards(state, me.role).map((c, i) => (
             <Tile key={`${state.gameId}-${i}`} card={c} index={i} known={isLead || over} marks={c.r || over ? [] : marksOn(i)}
               canGuess={canGuess} marked={myMarks.includes(i)} onMark={toggle} onReveal={show} />
           ))}
         </div>
 
         <div className="dock">
-          {canClue && <ClueForm key={turnKey} state={state} onGive={(word, count) => room.dispatch((s) => giveClue(s, { team: me.team, word, count, by: me.name }))} />}
+          {canClue && <ClueForm key={turnKey} state={state} onGive={(word, count) => room.dispatch((s) => giveClue(s, { team: me.team, role: me.role, word, count, by: me.name }))} />}
           {state.clue && (
             <div className="clue">
               <strong>{state.clue.w}</strong><b>{countText(state.clue.n)}</b>
-              {canGuess && <button className="btn" onClick={() => room.dispatch((s) => (s.turnNo === state.turnNo ? endTurn(s, { by: me.name }) : null))}>أنهِ الدور</button>}
+              {canGuess && <button className="btn" onClick={() => room.dispatch((s) => (s.turnNo === state.turnNo ? endTurn(s, { team: me.team, role: me.role, by: me.name }) : null))}>أنهِ الدور</button>}
             </div>
           )}
           {over && canHost && (
@@ -122,8 +125,8 @@ export function Table({ room, state, players, me, canHost, onLeave }) {
               <button className="btn" onClick={() => room.dispatch(toLobby)}>غيّر الفرق</button>
             </div>
           )}
-          {!over && canHost && (!myTurn || stuck) && (
-            <button className="btn quiet skip" onClick={() => room.dispatch((s) => (s.turnNo === state.turnNo ? endTurn(s, { by: me.name }) : null))}>تخطَّ دور الفريق {TEAMS[state.turn].name}</button>
+          {canSkip && (
+            <button className="btn quiet skip" onClick={() => room.dispatch((s) => (s.turnNo === state.turnNo ? endTurn(s, { reason: 'skip', by: me.name }) : null))}>تخطَّ دور الفريق {TEAMS[state.turn].name}</button>
           )}
         </div>
       </div>
@@ -143,7 +146,7 @@ export function Table({ room, state, players, me, canHost, onLeave }) {
 
 function Tile({ card, index, known, marks, canGuess, marked, onMark, onReveal }) {
   const shown = card.r || known
-  const cls = ['tile', card.r ? 'open' : known ? 'known' : 'shut', shown && `tile-${kindClass(card.k)}`, marked && 'marked', card.w.length > 7 && 'long']
+  const cls = ['tile', card.r ? 'open' : known ? 'known' : 'shut', shown && `tile-${kindClass(card.k)}`, marked && 'marked', card.w.length > 7 ? 'long' : card.w.length > 5 && 'mid']
   return (
     <div className={cls.filter(Boolean).join(' ')} style={{ '--i': index }}>
       <button className="face" disabled={!canGuess || card.r} aria-pressed={canGuess && !card.r ? marked : undefined}
@@ -193,6 +196,7 @@ function Log({ log }) {
             {e.t === 'reveal' && <span>{e.by} كشف <b className={`word tile-${kindClass(e.k)}`}>{e.w}</b></span>}
             {e.t === 'out' && <span>بطاقة سوداء، خرج الفريق {TEAMS[e.team].name}</span>}
             {e.t === 'pass' && <span>{e.by} أنهى الدور</span>}
+            {e.t === 'skip' && <span>{e.by} تخطى الدور</span>}
             {e.t === 'time' && <span>انتهى الوقت</span>}
           </li>
         )).reverse()}

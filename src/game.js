@@ -4,13 +4,15 @@ import { WORDS } from './words.js'
 export const NEUTRAL = 'n'
 export const BLACK = 'x'
 
-// اللوح دائمًا مضاعف للرقم 5 ليبقى مستطيلًا كاملًا طولًا وعرضًا.
-// counts مرتبة حسب ترتيب اللعب: من يبدأ يحمل بطاقات أكثر.
+// counts مرتبة حسب ترتيب اللعب: من يبدأ يحمل بطاقات أكثر. وما بقي من اللوح محايد.
+// cols عدد الأعمدة، ويجب أن يقسم cards بلا باقٍ ليبقى اللوح مستطيلًا كاملًا.
 export const LAYOUTS = {
-  2: { cards: 25, counts: [9, 8], black: 2 },
-  3: { cards: 35, counts: [9, 8, 8], black: 3 },
-  4: { cards: 45, counts: [9, 8, 8, 7], black: 3 },
+  2: { cards: 25, cols: 5, counts: [9, 8], black: 1 },
+  3: { cards: 36, cols: 6, counts: [9, 8, 8], black: 2 },
+  4: { cards: 45, cols: 5, counts: [9, 8, 8, 7], black: 3 },
 }
+// المعروض في الغرفة. وضع الأربعة باقٍ في القواعد لكنه خارج وثيقة التصميم.
+export const TEAM_CHOICES = [2, 3]
 
 export const TIMERS = [0, 60, 90, 120, 180]
 export const UNLIMITED = 'inf'
@@ -82,6 +84,17 @@ export const remaining = (state, team) => state.cards.filter((c) => c.k === team
 export const activeTeams = (state) =>
   Array.from({ length: state.settings.teams }, (_, t) => t).filter((t) => !state.out.includes(t))
 
+/** هل يحق لهذا اللاعب أن يلعب الآن؟ القائد وقت التلميح واللاعب وقت التخمين، ولا أحد من فريق خرج. */
+export const mayAct = (state, { team, role } = {}) =>
+  state.phase === 'play' &&
+  state.turn === team &&
+  !state.out.includes(team) &&
+  role === (state.step === 'clue' ? 'lead' : 'guess')
+
+/** البطاقات كما يحق لصاحب هذا الدور أن يراها: لون غير المكشوفة للقادة فقط حتى تنتهي اللعبة. */
+export const visibleCards = (state, role) =>
+  state.phase === 'over' || role === 'lead' ? state.cards : state.cards.map((c) => (c.r ? c : { ...c, k: null }))
+
 export function clueProblem(state, word) {
   const w = word.trim()
   if (!w) return 'اكتب كلمة التلميح'
@@ -91,8 +104,8 @@ export function clueProblem(state, word) {
   return null
 }
 
-export function giveClue(state, { team, word, count, by }, now = Date.now()) {
-  if (state.phase !== 'play' || state.step !== 'clue' || state.turn !== team) return null
+export function giveClue(state, { team, role, word, count, by }, now = Date.now()) {
+  if (state.step !== 'clue' || !mayAct(state, { team, role })) return null
   if (clueProblem(state, word)) return null
   const open = count === UNLIMITED || count === 0
   if (!open && !(Number.isInteger(count) && count >= 1 && count <= 9)) return null
@@ -117,8 +130,8 @@ function passTurn(state, now) {
 
 const finish = (state, winner) => ({ ...state, phase: 'over', winner, clue: null, left: null })
 
-export function reveal(state, { team, index, by }, now = Date.now()) {
-  if (state.phase !== 'play' || state.step !== 'guess' || state.turn !== team) return null
+export function reveal(state, { team, role, index, by }, now = Date.now()) {
+  if (state.step !== 'guess' || !mayAct(state, { team, role })) return null
   const card = state.cards[index]
   if (!card || card.r) return null
   let next = {
@@ -141,8 +154,10 @@ export function reveal(state, { team, index, by }, now = Date.now()) {
   return next.left <= 1 ? passTurn(next, now) : { ...next, left: next.left - 1 }
 }
 
-export function endTurn(state, { reason = 'pass', by } = {}, now = Date.now()) {
+/** reason: pass لاعب من الفريق يكتفي بما خمّن، skip المشرف يتخطى الدور، time انتهى الوقت. */
+export function endTurn(state, { reason = 'pass', team, role, by } = {}, now = Date.now()) {
   if (state.phase !== 'play') return null
+  if (reason === 'pass' && (state.step !== 'guess' || !mayAct(state, { team, role }))) return null
   return passTurn({ ...state, log: [...state.log, { t: reason, team: state.turn, by }] }, now)
 }
 

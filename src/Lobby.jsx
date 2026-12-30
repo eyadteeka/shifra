@@ -1,10 +1,11 @@
-import { LAYOUTS, TIMERS, randomSeats, startGame } from './game.js'
+import { LAYOUTS, TEAM_CHOICES, TIMERS, randomSeats, startGame } from './game.js'
 import { TEAMS } from './teams.js'
 import { read, write } from './identity.js'
 import { TeamPanel, Name } from './Roster.jsx'
 import { Qr, useShare } from './Share.jsx'
 
 const COUNT = { 2: 'فريقان', 3: '3 فرق', 4: '4 فرق' }
+const BLACKS = { 1: 'واحدة سوداء', 2: 'بطاقتان سوداوان', 3: '3 بطاقات سوداء' }
 
 /** لعبة جديدة بكلمات لم تظهر مؤخرًا على جهاز من بدأها. */
 export function begin(room) {
@@ -49,11 +50,11 @@ export function Lobby({ room, state, players, me, canHost, onLeave }) {
           <fieldset disabled={!canHost}>
             <legend>عدد الفرق</legend>
             <div className="seg">
-              {[2, 3, 4].map((n) => (
+              {TEAM_CHOICES.map((n) => (
                 <button key={n} type="button" aria-pressed={teams === n} onClick={() => set({ teams: n })}>{COUNT[n]}</button>
               ))}
             </div>
-            <p className="deck">{layout.cards} بطاقة، منها {layout.black === 2 ? 'بطاقتان سوداوان' : `${layout.black} بطاقات سوداء`}</p>
+            <p className="deck">{layout.cards} بطاقة، منها {BLACKS[layout.black]}</p>
           </fieldset>
 
           <fieldset disabled={!canHost}>

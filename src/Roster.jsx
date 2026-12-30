@@ -17,8 +17,9 @@ export function TeamPanel({ team, state, players, me, room, sawKey }) {
   const out = state.out.includes(team)
   // وسط اللعبة ينضم المتفرجون فقط، ولا ينتقل لاعب بين الفرق.
   const midGame = state.phase === 'play'
-  const mayLead = !midGame || me.team === team || me.team == null
-  const mayGuess = !midGame || (me.team == null && !sawKey)
+  // والفريق الخارج يبقى كما هو: لا يصير أحد لاعبيه قائدًا ليرى المفتاح.
+  const mayLead = !midGame || (!out && (me.team === team || me.team == null))
+  const mayGuess = !midGame || (!out && me.team == null && !sawKey)
   const sit = (role) => room.updateMe({ team, role })
   const cls = ['team', `t-${key}`, playing && state.phase === 'play' && state.turn === team && 'now', out && 'out'].filter(Boolean).join(' ')
 

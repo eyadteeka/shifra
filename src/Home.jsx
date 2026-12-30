@@ -31,7 +31,7 @@ export function Home({ code, onEnter, onForget }) {
           </span>
         ))}
       </h1>
-      <p className="tagline">كلمة واحدة تكشف بطاقات فريقك. من فريقين إلى أربعة.</p>
+      <p className="tagline">كلمة واحدة تكشف بطاقات فريقك. لفريقين أو ثلاثة.</p>
       <p className="unofficial">نسخة عربية غير رسمية</p>
 
       <form className="entry" onSubmit={(e) => { e.preventDefault(); go(code || (typed ? typed : undefined)) }}>
