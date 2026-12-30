@@ -3,6 +3,7 @@ import { TEAMS } from './teams.js'
 import { read, write } from './identity.js'
 import { TeamPanel, Name } from './Roster.jsx'
 import { Qr, useShare } from './Share.jsx'
+import { Brand } from './Brand.jsx'
 
 const COUNT = { 2: 'فريقان', 3: '3 فرق', 4: '4 فرق' }
 const BLACKS = { 1: 'واحدة سوداء', 2: 'بطاقتان سوداوان', 3: '3 بطاقات سوداء' }
@@ -32,7 +33,7 @@ export function Lobby({ room, state, players, me, canHost, onLeave }) {
   return (
     <main className="lobby">
       <header className="top">
-        <span className="brand">Codenames</span>
+        <Brand />
         <button className="btn quiet" onClick={onLeave}>اخرج</button>
       </header>
 

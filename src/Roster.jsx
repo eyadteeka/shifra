@@ -25,6 +25,7 @@ export function TeamPanel({ team, state, players, me, room, sawKey }) {
 
   return (
     <section className={cls} aria-label={`الفريق ${name}`}>
+      <i className="bust" aria-hidden="true" />
       <header>
         <h2>{name}</h2>
         {playing && (out ? <span className="outtag">خرج</span> : <strong className="left">{remaining(state, team)}</strong>)}

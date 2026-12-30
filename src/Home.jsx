@@ -1,11 +1,7 @@
 import { useState } from 'react'
 import { cleanCode } from './room.js'
 import { read } from './identity.js'
-
-const ROWS = [
-  [['C', 'red'], ['O', 'glaze'], ['D', 'blue'], ['E', 'yellow']],
-  [['N', 'green'], ['A', 'black'], ['M', 'yellow'], ['E', 'red'], ['S', 'blue']],
-]
+import { Brand } from './Brand.jsx'
 
 export function Home({ code, onEnter, onForget }) {
   const [name, setName] = useState(() => read(localStorage, 'shifra:name', ''))
@@ -22,15 +18,8 @@ export function Home({ code, onEnter, onForget }) {
 
   return (
     <main className="home">
-      <h1 className="wordmark" aria-label="Codenames">
-        {ROWS.map((row, r) => (
-          <span key={r} className="wordrow" aria-hidden="true">
-            {row.map(([l, c], i) => (
-              <span key={i} className={`letter tile-${c}`} style={{ '--i': r * 4 + i }}><b>{l}</b></span>
-            ))}
-          </span>
-        ))}
-      </h1>
+      <div className="vista" aria-hidden="true"><i className="castle" /><i className="palm" /><i className="palm far" /><i className="dunes" /></div>
+      <h1><Brand /></h1>
       <p className="tagline">كلمة واحدة تكشف بطاقات فريقك. لفريقين أو ثلاثة.</p>
       <p className="unofficial">نسخة عربية غير رسمية</p>
 

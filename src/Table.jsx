@@ -4,6 +4,7 @@ import { TEAMS, kindClass, kindName } from './teams.js'
 import { read, write } from './identity.js'
 import { TeamPanel, Name } from './Roster.jsx'
 import { useShare } from './Share.jsx'
+import { Brand } from './Brand.jsx'
 import { begin } from './Lobby.jsx'
 
 const countText = (n) => (n === UNLIMITED ? '∞' : n)
@@ -84,7 +85,7 @@ export function Table({ room, state, players, me, canHost, onLeave }) {
   return (
     <main className={`table t-${tint}${over ? ' over' : ''}`}>
       <header className="top">
-        <span className="brand">Codenames</span>
+        <Brand />
         <button className="btn quiet" onClick={share}>{copied ? 'نُسخ الرابط' : <bdi className="code">{room.code}</bdi>}</button>
         {canHost && !over && <button className="btn quiet" onClick={() => confirm('ترجعون إلى اختيار الفرق وتنتهي هذه اللعبة؟') && room.dispatch(toLobby)}>أنهِ اللعبة</button>}
         <button className="btn quiet" onClick={onLeave}>اخرج</button>
@@ -93,13 +94,15 @@ export function Table({ room, state, players, me, canHost, onLeave }) {
       <div className="scores" aria-hidden="true">
         {list.map((t) => (
           <span key={t} className={`score t-${TEAMS[t].key}${!over && state.turn === t ? ' now' : ''}${state.out.includes(t) ? ' out' : ''}`}>
-            {state.out.includes(t) ? 'خرج' : remaining(state, t)}
+            <i className="bust" />
+            <span>{TEAMS[t].name}</span>
+            <b>{state.out.includes(t) ? 'خرج' : remaining(state, t)}</b>
           </span>
         ))}
       </div>
 
       <div className="status" aria-live="polite">
-        <p>{statusFor(state, me)}</p>
+        <p key={`${turnKey}:${state.step}`}>{statusFor(state, me)}</p>
         {left != null && <span className={`clock${left <= 10 ? ' low' : ''}`}>{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span>}
       </div>
 
@@ -111,7 +114,7 @@ export function Table({ room, state, players, me, canHost, onLeave }) {
           ))}
         </div>
 
-        <div className="dock">
+        <div className={`dock${canClue ? ' asks' : ''}`}>
           {canClue && <ClueForm key={turnKey} state={state} onGive={(word, count) => room.dispatch((s) => giveClue(s, { team: me.team, role: me.role, word, count, by: me.name }))} />}
           {state.clue && (
             <div className="clue">
@@ -191,7 +194,7 @@ function Log({ log }) {
       <ol>
         {log.map((e, i) => (
           <li key={i}>
-            <i className={`dot t-${TEAMS[e.team].key}`} aria-label={`الفريق ${TEAMS[e.team].name}`} />
+            <i className={`dot t-${TEAMS[e.team].key}`} role="img" aria-label={`الفريق ${TEAMS[e.team].name}`} />
             {e.t === 'clue' && <span>{e.by}: <b>{e.w}</b> {countText(e.n)}</span>}
             {e.t === 'reveal' && <span>{e.by} كشف <b className={`word tile-${kindClass(e.k)}`}>{e.w}</b></span>}
             {e.t === 'out' && <span>بطاقة سوداء، خرج الفريق {TEAMS[e.team].name}</span>}
