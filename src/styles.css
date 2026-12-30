@@ -23,7 +23,7 @@
 .t-blue, .tile-blue { --c: #14508f; --hi: #2a72ba; --on: #fff; --pat: var(--diamond); --bust: url('./assets/leader-blue.webp'); --shade: #143f70; }
 .t-green, .tile-green { --c: #2f6b22; --hi: #4c8f35; --on: #fff; --pat: var(--hex); --bust: url('./assets/leader-green.webp'); --shade: #2f581e; }
 .t-yellow, .tile-yellow { --c: #e0a020; --hi: #f3bd45; --on: #2a1c00; --pat: var(--petal); --bust: none; }
-.tile-red { --c: #e2935a; --hi: #f0b482; --on: #2a160b; --pat: var(--star); }
+.tile-red { --c: #ee8228; --hi: #ff9d4a; --on: #2a160b; --pat: var(--star); }
 .tile-neutral { --c: #8f9193; --hi: #b0b2b2; --on: #17191b; --pat: none; }
 /* --art خلفية البطاقة الصغيرة، --plate الإطار الذي يحمل الكلمة، --full البطاقة الكبيرة لحظة الكشف */
 .tile-red { --art: url('./assets/art-red.webp'); --plate: url('./assets/plate-red.svg'); --full: url('./assets/card-red.webp'); }
@@ -251,7 +251,7 @@ fieldset:disabled .seg button[aria-pressed='false'] { opacity: 0.5; }
 .tile-black .face b { background: rgb(0 0 0 / 0.72); border-radius: 4px; padding: 0 0.3em; margin-bottom: 3px; }
 .tile-black.open .face { box-shadow: inset 0 0 0 2px #d8432f; }
 .table:not(.over):has(.known) .open .face { filter: brightness(0.6) saturate(0.7); }
-.over .known .face { opacity: 0.8; animation: turn 0.5s calc(var(--i) * 25ms) both; }
+.over .known .face { animation: turn 0.5s calc(var(--i) * 25ms) both; }
 
 /* المكشوفة: ورقة الفريق، والكلمة بيضاء داخل الإطار */
 .drawn .face::before { background: var(--plate) center / 100% 64% no-repeat, var(--art) center / 100% 100%; opacity: 1; }
