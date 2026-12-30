@@ -19,11 +19,11 @@
 }
 
 /* --c لون الفريق، --hi أعلى التدرج، --on الكتابة فوقه، --pat نقشه، --bust صورة قائده */
-.t-red, .tile-red { --c: #a3211c; --hi: #c93a2e; --on: #fff; --pat: var(--star); --bust: url('./assets/leader-red.svg'); }
-.t-blue, .tile-blue { --c: #14508f; --hi: #2a72ba; --on: #fff; --pat: var(--diamond); --bust: url('./assets/leader-blue.svg'); }
-.t-green, .tile-green { --c: #2f6b22; --hi: #4c8f35; --on: #fff; --pat: var(--hex); --bust: url('./assets/leader-green.svg'); }
+.t-red, .tile-red { --c: #a3211c; --hi: #c93a2e; --on: #fff; --pat: var(--star); --bust: url('./assets/leader-red.svg'); --medal: url('./assets/medallion-red.webp'); --full: url('./assets/ornament-red.webp'); }
+.t-blue, .tile-blue { --c: #14508f; --hi: #2a72ba; --on: #fff; --pat: var(--diamond); --bust: url('./assets/leader-blue.svg'); --medal: url('./assets/medallion-blue.webp'); --full: url('./assets/ornament-blue.webp'); }
+.t-green, .tile-green { --c: #2f6b22; --hi: #4c8f35; --on: #fff; --pat: var(--hex); --bust: url('./assets/leader-green.svg'); --medal: url('./assets/medallion-green.webp'); --full: url('./assets/ornament-green.webp'); }
 .t-yellow, .tile-yellow { --c: #e0a020; --hi: #f3bd45; --on: #2a1c00; --pat: var(--petal); --bust: none; }
-.tile-neutral { --c: #a67c50; --hi: #b98f60; --on: #24130a; --pat: none; }
+.tile-neutral { --c: #a67c50; --hi: #b98f60; --on: #24130a; --pat: none; --medal: url('./assets/medallion-neutral.webp'); --full: url('./assets/ornament-neutral.webp'); }
 .tile-black { --c: #0f0d0d; --hi: #2b2828; --on: #fff; --pat: none; }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -214,18 +214,19 @@ fieldset:disabled .seg button[aria-pressed='false'] { opacity: 0.5; }
 .table:not(.over):has(.known) .open .face { filter: brightness(0.6) saturate(0.7); }
 .over .known .face { opacity: 0.8; animation: turn 0.5s calc(var(--i) * 25ms) both; }
 
-/* المكشوفة: الحيوان فوق والكلمة على شريط تحتها */
+/* المكشوفة: وسط الزخرفة بلون الفريق، والكلمة على شريط تحته */
 .drawn .face { place-items: end center; }
-.drawn .face b { margin-bottom: 2px; }
-.art { position: absolute; inset: 3px 0 34%; margin: auto; height: 60%; max-width: 86%; }
-.drawn .face::before { opacity: 0.2; }
+.drawn .face::before { background: var(--medal) center / cover; opacity: 1; }
+.open .face::before { box-shadow: inset 0 0 0 1.5px var(--gold); }
+.tile-black.open .face::before { box-shadow: inset 0 0 0 2px #d8432f; }
+.drawn .face b { margin-bottom: 3px; padding: 0 0.3em; border-radius: 4px; background: var(--c); font-weight: 600; }
 
 .spotlight { position: fixed; inset: 0; z-index: 8; display: grid; place-items: center; pointer-events: none; }
-.flip { width: min(58vw, 250px); aspect-ratio: 4 / 5; padding: 1rem; border-radius: 18px; display: grid; grid-template-rows: 1fr auto auto; justify-items: center; align-items: center; color: var(--on); background: var(--pat) center, linear-gradient(var(--hi), var(--c)); background-blend-mode: soft-light; box-shadow: inset 0 0 0 4px var(--gold), 0 18px 50px rgb(0 0 0 / 0.6); animation: spot 1.7s both; }
-.flip img { width: 84%; filter: drop-shadow(0 4px 5px rgb(0 0 0 / 0.4)); }
-.flip b { grid-row: 2; font: 400 2.3rem/1.2 Lalezar, sans-serif; }
-.flip span { grid-row: 3; font-weight: 600; }
-.flip.tile-black { background: linear-gradient(transparent 45%, #0b0909 80%), url('./assets/assassin.svg') center 15% / cover; box-shadow: inset 0 0 0 4px #d8432f, 0 18px 50px rgb(0 0 0 / 0.7); }
+.flip { width: min(88vw, 460px); padding: 0 0 0.7rem; border-radius: 14px; overflow: hidden; display: grid; justify-items: center; color: var(--on); background: linear-gradient(var(--hi), var(--c)); box-shadow: 0 0 0 4px var(--gold), 0 18px 50px rgb(0 0 0 / 0.6); animation: spot 1.7s both; }
+.flip i { width: 100%; aspect-ratio: 16 / 9; margin-bottom: 0.4rem; background: var(--full, var(--pat)) center / cover; }
+.flip b { font: 400 2.3rem/1.2 Lalezar, sans-serif; }
+.flip span { font-weight: 600; }
+.flip.tile-black { --full: url('./assets/assassin.svg'); box-shadow: 0 0 0 4px #d8432f, 0 18px 50px rgb(0 0 0 / 0.7); }
 
 .marks { position: absolute; inset: 2px 3px auto; display: flex; pointer-events: none; }
 .marks .avatar { width: 17px; flex: none; margin-inline-end: -5px; }

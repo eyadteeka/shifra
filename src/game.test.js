@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readdirSync } from 'node:fs'
 import { WORDS } from './words.js'
-import { ANIMALS, emblems } from './emblems.js'
 import {
   BLACK, LAYOUTS, NEUTRAL, TEAM_CHOICES, UNLIMITED, activeTeams, clueProblem, deal, endTurn, giveClue,
   lobbyState, mayAct, normalize, randomSeats, remaining, reveal, startGame, visibleCards,
@@ -27,18 +25,6 @@ describe('الكلمات', () => {
     expect(dup).toEqual([])
     expect(WORDS.length).toBeGreaterThan(400)
     expect(WORDS.filter((w) => w.length > 9)).toEqual([])
-  })
-})
-
-describe('شعارات الحيوانات', () => {
-  const board = (id) => Array.from({ length: 36 }, (_, i) => emblems(id)(i))
-  it('لكل حيوان ملف ولا ملف زائد', () => {
-    expect(readdirSync('public/art').filter((f) => f.endsWith('.svg')).sort()).toEqual(ANIMALS.map((n) => `${n}.svg`).sort())
-  })
-  it('لا تتكرر على لوح 6×6، وهي نفسها عند الجميع وتتغير بين الألعاب', () => {
-    expect(new Set(board('g1')).size).toBe(36)
-    expect(board('g1')).toEqual(board('g1'))
-    expect(board('g1')).not.toEqual(board('g2'))
   })
 })
 

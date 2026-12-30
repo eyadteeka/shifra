@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BLACK, LAYOUTS, UNLIMITED, clueProblem, endTurn, giveClue, mayAct, remaining, reveal, toLobby, visibleCards } from './game.js'
 import { TEAMS, kindClass, kindName } from './teams.js'
 import { read, write } from './identity.js'
@@ -6,7 +6,6 @@ import { TeamPanel, Name } from './Roster.jsx'
 import { useShare } from './Share.jsx'
 import { Brand } from './Brand.jsx'
 import { Avatar, avatarOf } from './Avatar.jsx'
-import { emblems } from './emblems.js'
 import { begin } from './Lobby.jsx'
 
 const countText = (n) => (n === UNLIMITED ? '∞' : n)
@@ -76,7 +75,6 @@ export function Table({ room, state, players, me, canHost, onLeave }) {
   const left = useCountdown(state, room, canHost || myTurn)
 
   const myMarks = me.marks?.k === turnKey ? me.marks.i : []
-  const emblem = useMemo(() => emblems(state.gameId), [state.gameId])
   const picked = myMarks.filter((i) => !state.cards[i].r).at(-1)
   const marksOn = (i) => players.filter((p) => p.team === state.turn && p.marks?.k === turnKey && p.marks.i.includes(i))
   const toggle = (i) =>
@@ -113,7 +111,7 @@ export function Table({ room, state, players, me, canHost, onLeave }) {
       <div className="play">
         <div className={`board c${state.cards.length}`} style={{ '--cols': cols, '--rows': state.cards.length / cols }}>
           {visibleCards(state, me.role).map((c, i) => (
-            <Tile key={`${state.gameId}-${i}`} card={c} index={i} known={isLead || over} art={c.r || over ? emblem(i) : null} marks={c.r || over ? [] : marksOn(i)}
+            <Tile key={`${state.gameId}-${i}`} card={c} index={i} known={isLead || over} drawn={c.r || over} marks={c.r || over ? [] : marksOn(i)}
               canGuess={canGuess} marked={myMarks.includes(i)} onMark={toggle} />
           ))}
         </div>
@@ -140,7 +138,7 @@ export function Table({ room, state, players, me, canHost, onLeave }) {
         </div>
       </div>
 
-      <Spotlight state={state} emblem={emblem} />
+      <Spotlight state={state} />
 
       <aside className="side">
         <div className={`teams n${teams}`}>
@@ -156,7 +154,11 @@ export function Table({ room, state, players, me, canHost, onLeave }) {
 }
 
 /** كشف كبير يراه الجميع لحظة قلب البطاقة، ثم يختفي وحده. لا يظهر لمن دخل بعد الكشف. */
-function Spotlight({ state, emblem }) {
+const ORNAMENTS = Object.values(import.meta.glob('./assets/ornament-*.webp', { eager: true, import: 'default' }))
+
+function Spotlight({ state }) {
+  // تُحمَّل الزخارف الكبيرة مسبقًا حتى لا تظهر أول بطاقة بلا زخرفة.
+  useEffect(() => ORNAMENTS.forEach((src) => { new Image().src = src }), [])
   const count = state.log.filter((e) => e.t === 'reveal').length
   const seen = useRef({ game: state.gameId, count })
   const [card, setCard] = useState(null)
@@ -174,7 +176,7 @@ function Spotlight({ state, emblem }) {
   return (
     <div className="spotlight" aria-hidden="true">
       <div key={card.id} className={`flip tile-${kindClass(card.k)}`}>
-        {card.k !== BLACK && <img src={emblem(state.cards.findIndex((c) => c.w === card.w))} alt="" />}
+        <i />
         <b>{card.w}</b>
         <span>{card.k === BLACK ? 'بطاقة سوداء' : kindName(card.k)}</span>
       </div>
@@ -182,14 +184,13 @@ function Spotlight({ state, emblem }) {
   )
 }
 
-function Tile({ card, index, known, art, marks, canGuess, marked, onMark }) {
+function Tile({ card, index, known, drawn, marks, canGuess, marked, onMark }) {
   const shown = card.r || known
-  const cls = ['tile', card.r ? 'open' : known ? 'known' : 'shut', shown && `tile-${kindClass(card.k)}`, marked && 'marked', card.w.length > 7 ? 'long' : card.w.length > 5 && 'mid', art && card.k !== BLACK && 'drawn']
+  const cls = ['tile', card.r ? 'open' : known ? 'known' : 'shut', shown && `tile-${kindClass(card.k)}`, marked && 'marked', card.w.length > 7 ? 'long' : card.w.length > 5 && 'mid', drawn && card.k !== BLACK && 'drawn']
   return (
     <div className={cls.filter(Boolean).join(' ')} style={{ '--i': index }}>
       <button className="face" disabled={!canGuess || card.r} aria-pressed={canGuess && !card.r ? marked : undefined}
         aria-label={`${card.w}${shown ? `، ${kindName(card.k)}` : ''}${card.r ? '، مكشوفة' : ''}`} onClick={() => onMark(index)}>
-        {art && card.k !== BLACK && <img className="art" src={art} alt="" />}
         <b>{card.w}</b>
       </button>
       {marks.length > 0 && <span className="marks">{marks.map((p) => <Avatar key={p.id} look={avatarOf(p)} label={p.name} />)}</span>}
