@@ -184,7 +184,7 @@ function Spotlight({ state, emblem }) {
 
 function Tile({ card, index, known, art, marks, canGuess, marked, onMark }) {
   const shown = card.r || known
-  const cls = ['tile', card.r ? 'open' : known ? 'known' : 'shut', shown && `tile-${kindClass(card.k)}`, marked && 'marked', card.w.length > 7 ? 'long' : card.w.length > 5 && 'mid', art && 'drawn']
+  const cls = ['tile', card.r ? 'open' : known ? 'known' : 'shut', shown && `tile-${kindClass(card.k)}`, marked && 'marked', card.w.length > 7 ? 'long' : card.w.length > 5 && 'mid', art && card.k !== BLACK && 'drawn']
   return (
     <div className={cls.filter(Boolean).join(' ')} style={{ '--i': index }}>
       <button className="face" disabled={!canGuess || card.r} aria-pressed={canGuess && !card.r ? marked : undefined}
