@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { cleanCode } from './room.js'
-import { read } from './identity.js'
+import { read, write } from './identity.js'
+import { AVATARS, AvatarPicker } from './Avatar.jsx'
 import { Brand } from './Brand.jsx'
 
 export function Home({ code, onEnter, onForget }) {
   const [name, setName] = useState(() => read(localStorage, 'shifra:name', ''))
+  const [avatar, setAvatar] = useState(() => read(localStorage, 'shifra:avatar') ?? AVATARS[Math.floor(Math.random() * AVATARS.length)])
   const [typed, setTyped] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -13,6 +15,7 @@ export function Home({ code, onEnter, onForget }) {
     if (!name.trim()) return setError('اكتب اسمك أولًا')
     if (target !== undefined && target.length !== 6) return setError('رمز الغرفة ستة أحرف وأرقام')
     setBusy(true)
+    write(localStorage, 'shifra:avatar', avatar)
     await onEnter(name.trim(), target)
   }
 
@@ -25,7 +28,10 @@ export function Home({ code, onEnter, onForget }) {
 
       <form className="entry" onSubmit={(e) => { e.preventDefault(); go(code || (typed ? typed : undefined)) }}>
         <label htmlFor="name">اسمك</label>
-        <input id="name" value={name} maxLength={16} autoComplete="nickname" onChange={(e) => { setName(e.target.value); setError('') }} />
+        <div className="whoami">
+          <AvatarPicker value={avatar} onPick={setAvatar} />
+          <input id="name" value={name} maxLength={16} autoComplete="nickname" onChange={(e) => { setName(e.target.value); setError('') }} />
+        </div>
         {code ? (
           <>
             <button className="btn main" disabled={busy}>ادخل الغرفة <bdi className="code">{code}</bdi></button>

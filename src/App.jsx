@@ -28,7 +28,7 @@ export default function App() {
     const next = new Room({
       code: target,
       id,
-      me: { name, joined: Date.now(), ...seat },
+      me: { name, avatar: read(localStorage, 'shifra:avatar'), joined: Date.now(), ...seat },
       initial: joinCode ? null : lobbyState(id),
     })
     roomRef.current = next

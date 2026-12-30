@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { existsSync, readdirSync } from 'node:fs'
 import { WORDS } from './words.js'
+import { WORD_ART, artFor } from './art.js'
 import {
   BLACK, LAYOUTS, NEUTRAL, TEAM_CHOICES, UNLIMITED, activeTeams, clueProblem, deal, endTurn, giveClue,
   lobbyState, mayAct, normalize, randomSeats, remaining, reveal, startGame, visibleCards,
@@ -25,6 +27,20 @@ describe('الكلمات', () => {
     expect(dup).toEqual([])
     expect(WORDS.length).toBeGreaterThan(400)
     expect(WORDS.filter((w) => w.length > 9)).toEqual([])
+  })
+})
+
+describe('الرسومات', () => {
+  const file = (name) => `public/art/${name}.svg`
+  it('لكل كلمة رسمة، ولكل رسمة ملف، ولا ملف زائد', () => {
+    expect(WORDS.filter((w) => !WORD_ART[w])).toEqual([])
+    const names = new Set(Object.values(WORD_ART).flat())
+    expect([...names].filter((n) => !existsSync(file(n)))).toEqual([])
+    expect(readdirSync('public/art').filter((f) => f.endsWith('.svg') && !names.has(f.slice(0, -4)))).toEqual([])
+  })
+  it('الرسمة نفسها عند الجميع في اللعبة الواحدة، وتتغير بين الألعاب', () => {
+    expect(artFor('حصان', 'g1')).toBe(artFor('حصان', 'g1'))
+    expect(new Set(Array.from({ length: 20 }, (_, i) => artFor('حصان', `g${i}`))).size).toBe(2)
   })
 })
 

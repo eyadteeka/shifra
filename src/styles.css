@@ -89,6 +89,16 @@ input, select { min-height: 48px; padding: 0.4rem 0.9rem; border: 0; border-radi
 .join { display: flex; gap: 0.5rem; }
 .join input { flex: 1; text-align: center; }
 
+/* الصور الرمزية */
+.avatar { display: block; width: 100%; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--gold); }
+.whoami { display: flex; gap: 0.7rem; align-items: center; }
+.whoami input { flex: 1; }
+.picker { position: relative; flex: none; }
+.picker button { padding: 0; border: 0; background: none; border-radius: 50%; }
+.picker .mine { display: block; width: 56px; }
+.looks { position: absolute; z-index: 5; top: calc(100% + 8px); inset-inline-start: 0; width: 262px; padding: 0.7rem; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem; border-radius: 14px; background: #2b1b13; box-shadow: var(--rim), 0 10px 26px rgb(0 0 0 / 0.55); }
+.looks [aria-pressed='true'] .avatar { box-shadow: 0 0 0 4px #ffd98a; }
+
 /* الفرق: صورة القائد المظللة على طرف البطاقة، والأسماء بجانبها */
 .team {
   position: relative; overflow: hidden; padding: 0.7rem 0.8rem 0.8rem; border-radius: 12px; color: var(--on); display: grid; gap: 0.5rem; align-content: start;
@@ -108,9 +118,11 @@ input, select { min-height: 48px; padding: 0.4rem 0.9rem; border: 0; border-radi
 .team.now { box-shadow: inset 0 0 0 3px var(--gold), 0 0 14px rgb(255 214 130 / 0.8); }
 .team.out { filter: saturate(0.2) brightness(0.8); }
 .role { display: grid; gap: 0.2rem; justify-items: start; align-content: start; }
-.who { overflow-wrap: anywhere; }
+.who { display: flex; align-items: center; gap: 0.35rem; overflow-wrap: anywhere; }
+.who .avatar { width: 26px; flex: none; }
 .who small { font-weight: 400; }
-.who.away { opacity: 0.7; text-decoration: line-through; }
+.who.away { opacity: 0.7; }
+.who.away span { text-decoration: line-through; }
 .watchers { padding: 0.6rem 0.9rem; }
 .watchers h3 { font-size: 0.85rem; font-weight: 500; color: var(--gold); }
 .log h3 { font: 400 1.15rem/1.3 Lalezar, sans-serif; color: var(--gold); }
@@ -202,11 +214,21 @@ fieldset:disabled .seg button[aria-pressed='false'] { opacity: 0.5; }
 .table:not(.over):has(.known) .open .face { filter: brightness(0.6) saturate(0.7); }
 .over .known .face { opacity: 0.8; animation: turn 0.5s calc(var(--i) * 25ms) both; }
 
-.marks { position: absolute; inset: 3px 5px auto; font-size: 0.65rem; line-height: 1.3; color: var(--ink); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; pointer-events: none; }
-.known .marks { color: var(--on); }
-.reveal { position: absolute; inset: auto 0 0; height: 46%; min-height: 24px; border: 0; border-radius: 0 0 6px 6px; background: linear-gradient(#f5cd7d, #d99a35); color: var(--ink); font-size: 0.85rem; font-weight: 700; padding: 0; line-height: 1; }
-.tile:has(.reveal) .face { place-items: start center; padding-top: 8%; }
-.tile:has(.reveal) .marks { display: none; }
+/* المكشوفة: الرسمة فوق والكلمة على شريط تحتها */
+.drawn .face { place-items: end center; }
+.drawn .face b { margin-bottom: 2px; }
+.art { position: absolute; inset: 3px 0 34%; margin: auto; height: 60%; max-width: 86%; filter: drop-shadow(0 0 1px #fff3d9) drop-shadow(0 1px 1px rgb(0 0 0 / 0.45)); }
+
+.spotlight { position: fixed; inset: 0; z-index: 8; display: grid; place-items: center; pointer-events: none; }
+.flip { width: min(58vw, 250px); aspect-ratio: 4 / 5; padding: 1rem; border-radius: 18px; display: grid; grid-template-rows: 1fr auto auto; justify-items: center; align-items: center; color: var(--on); background: var(--pat) center, linear-gradient(var(--hi), var(--c)); background-blend-mode: soft-light; box-shadow: inset 0 0 0 4px var(--gold), 0 18px 50px rgb(0 0 0 / 0.6); animation: spot 1.7s both; }
+.flip img { width: 68%; filter: drop-shadow(0 0 2px #fff3d9) drop-shadow(0 4px 5px rgb(0 0 0 / 0.4)); }
+.flip b { grid-row: 2; font: 400 2.3rem/1.2 Lalezar, sans-serif; }
+.flip span { grid-row: 3; font-weight: 600; }
+.flip.tile-black { background: linear-gradient(transparent 45%, #0b0909 80%), url('./assets/assassin.svg') center 15% / cover; box-shadow: inset 0 0 0 4px #d8432f, 0 18px 50px rgb(0 0 0 / 0.7); }
+
+.marks { position: absolute; inset: 2px 3px auto; display: flex; pointer-events: none; }
+.marks .avatar { width: 17px; flex: none; margin-inline-end: -5px; }
+.dock .reveal { flex: 1 0 100%; min-height: 48px; font-size: 1.1rem; margin-bottom: 3px; }
 
 .dock { position: sticky; bottom: 0.4rem; z-index: 2; padding: 0.45rem; border-radius: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem 1rem; background: var(--panel); box-shadow: var(--rim), 0 4px 12px rgb(42 22 11 / 0.4); }
 .dock:empty { display: none; }
@@ -276,11 +298,11 @@ fieldset:disabled .seg button[aria-pressed='false'] { opacity: 0.5; }
   .c36 .long .face b { font-size: clamp(0.8rem, 1.15vw, 1.2rem); }
   .c45 .face b { font-size: clamp(0.75rem, 1.05vw, 1.2rem); }
   .c45 .long .face b { font-size: clamp(0.62rem, 0.85vw, 1rem); }
-  .marks { font-size: 0.75rem; }
-  .reveal { height: 36%; }
+  .marks .avatar { width: 26px; }
 }
 
 @keyframes turn { from { transform: perspective(500px) rotateY(-90deg); } }
+@keyframes spot { 0% { opacity: 0; transform: perspective(700px) rotateY(-100deg) scale(0.6); } 18% { opacity: 1; transform: perspective(700px) rotateY(8deg) scale(1.05); } 26%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(0.7); } }
 @keyframes deal { from { opacity: 0; transform: translateY(-14px) scale(0.92); } }
 @keyframes announce { from { opacity: 0; transform: scale(1.25); } }
 @keyframes sway { from { transform: rotate(-1.2deg); } to { transform: rotate(1.6deg); } }

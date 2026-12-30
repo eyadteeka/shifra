@@ -33,4 +33,6 @@ npm run build
 - `src/room.js` المزامنة بين الأجهزة. لا يوجد خادم خاص: الرسائل تمر عبر وسيطَي MQTT عامَّين مجانيين (EMQX وHiveMQ) في الوقت نفسه، مشفّرة بمفتاح مشتق من رمز الغرفة، وتُحذف بعد يوم. الخدمتان بلا ضمان توفر.
 - مفتاح الألوان يصل إلى كل الأجهزة ولا يظهر إلا للقادة. من يفتح أدوات المطور يستطيع الغش، فهي لعبة بين أصدقاء.
 
+رسومات الكلمات في `public/art` من [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (Microsoft، رخصة MIT)، والأعلام من [Circle Flags](https://github.com/HatScripts/circle-flags) (رخصة MIT)، و`own-*` مرسومة لهذه اللعبة. الربط بين الكلمة والرسمة في `src/art.js`.
+
 نسخة عربية غير رسمية صنعها هواة. Codenames لعبة من تصميم Vlaada Chvátil ونشر Czech Games Edition، ولا صلة لهذا المشروع بهما.

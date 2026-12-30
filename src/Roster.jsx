@@ -1,9 +1,11 @@
 import { TEAMS } from './teams.js'
 import { remaining } from './game.js'
+import { Avatar, avatarOf } from './Avatar.jsx'
 
 export const Name = ({ p, me }) => (
   <li className={`who${p.online ? '' : ' away'}`} title={p.online ? undefined : 'غير متصل'}>
-    {p.name}{p.id === me.id && <small> أنت</small>}
+    <Avatar look={avatarOf(p)} />
+    <span>{p.name}{p.id === me.id && <small> أنت</small>}</span>
   </li>
 )
 

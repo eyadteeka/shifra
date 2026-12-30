@@ -4,6 +4,7 @@ import { read, write } from './identity.js'
 import { TeamPanel, Name } from './Roster.jsx'
 import { Qr, useShare } from './Share.jsx'
 import { Brand } from './Brand.jsx'
+import { AvatarPicker, avatarOf } from './Avatar.jsx'
 
 const COUNT = { 2: 'فريقان', 3: '3 فرق', 4: '4 فرق' }
 const BLACKS = { 1: 'واحدة سوداء', 2: 'بطاقتان سوداوان', 3: '3 بطاقات سوداء' }
@@ -46,6 +47,11 @@ export function Lobby({ room, state, players, me, canHost, onLeave }) {
               <bdi className="code big">{room.code}</bdi>
               <button className="btn" onClick={share}>{copied ? 'نُسخ الرابط' : 'شارك الرابط'}</button>
             </div>
+          </div>
+
+          <div className="whoami">
+            <AvatarPicker value={avatarOf(me)} onPick={(avatar) => { write(localStorage, 'shifra:avatar', avatar); room.updateMe({ avatar }) }} />
+            <p><b>{me.name}</b><br />المس صورتك لتغييرها</p>
           </div>
 
           <fieldset disabled={!canHost}>
