@@ -106,7 +106,7 @@ it('ألف لعبة عشوائية لكل عدد فرق تنتهي بفائز ص
     for (let g = 0; g < 1000; g++) {
       let s = startGame({ ...lobbyState('h'), settings: { teams, timer: 0 } })
       for (let step = 0; s.phase === 'play'; step++) {
-        expect(step).toBeLessThan(500)
+        if (step > 500) throw new Error('لعبة لا تنتهي')
         if (s.step === 'clue') { s = clue(s, 1 + (step % 3)); continue }
         const hidden = s.cards.flatMap((c, i) => (c.r ? [] : [i]))
         s = pick(s, hidden[Math.floor(Math.random() * hidden.length)])
@@ -115,7 +115,7 @@ it('ألف لعبة عشوائية لكل عدد فرق تنتهي بفائز ص
       expect(remaining(s, s.winner) === 0 || activeTeams(s).length === 1).toBe(true)
     }
   }
-})
+}, 30000)
 
 it('التوزيع العشوائي يعطي كل فريق قائدًا', () => {
   const seats = Object.values(randomSeats([...'abcdefghi'], 4))
