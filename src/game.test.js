@@ -180,3 +180,21 @@ it('التوزيع العشوائي يعطي كل فريق قائدًا', () => 
   expect(seats.filter((s) => s.role === 'lead').map((s) => s.team).sort()).toEqual([0, 1, 2, 3])
   expect(seats).toHaveLength(9)
 })
+
+describe('إعدادات الفرق', () => {
+  it('المشرف يحدد من يبدأ، ويحمل البادئ البطاقة الزائدة', () => {
+    for (const start of [0, 1, 2]) {
+      const s = startGame({ ...lobbyState('h'), settings: { teams: 3, timer: 0, start } })
+      expect(s.turn).toBe(start)
+      expect([0, 1, 2].map((t) => remaining(s, t)).filter((n) => n === 9)).toHaveLength(1)
+      expect(remaining(s, start)).toBe(9)
+    }
+    // فريق لم يعد موجودًا بعد تغيير العدد: يرجع عشوائيًا.
+    expect(startGame({ ...lobbyState('h'), settings: { teams: 2, timer: 0, start: 2 } }).turn).toBeLessThan(2)
+  })
+  it('التوزيع العشوائي لا يتجاوز حد الفريق', () => {
+    const seats = Object.values(randomSeats([...'abcdefgh'], 3, 2))
+    for (const t of [0, 1, 2]) expect(seats.filter((x) => x.team === t).map((x) => x.role).sort()).toEqual(['guess', 'lead'])
+    expect(seats.filter((x) => x.team === null)).toHaveLength(2)
+  })
+})

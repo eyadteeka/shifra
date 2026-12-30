@@ -15,6 +15,8 @@ export const LAYOUTS = {
 export const TEAM_CHOICES = [2, 3]
 
 export const TIMERS = [0, 60, 90, 120, 180]
+// أقصى عدد للفريق مع قائده، و0 بلا حد.
+export const CAPS = [0, 2, 3, 4, 5]
 export const UNLIMITED = 'inf'
 
 export function shuffle(list, rnd = Math.random) {
@@ -39,7 +41,7 @@ export function normalize(word) {
 }
 
 export function lobbyState(host) {
-  return { phase: 'lobby', settings: { teams: 2, timer: 0 }, host, cards: [], log: [], out: [] }
+  return { phase: 'lobby', settings: { teams: 2, timer: 0, start: null, cap: 0, free: true }, host, cards: [], log: [], out: [] }
 }
 
 export function deal(teams, start, avoid = [], rnd = Math.random) {
@@ -58,8 +60,8 @@ export function deal(teams, start, avoid = [], rnd = Math.random) {
 }
 
 export function startGame(state, { avoid = [], now = Date.now(), rnd = Math.random } = {}) {
-  const { teams } = state.settings
-  const turn = Math.floor(rnd() * teams)
+  const { teams, start } = state.settings
+  const turn = start != null && start < teams ? start : Math.floor(rnd() * teams)
   return {
     ...state,
     phase: 'play',
@@ -161,9 +163,9 @@ export function endTurn(state, { reason = 'pass', team, role, by } = {}, now = D
   return passTurn({ ...state, log: [...state.log, { t: reason, team: state.turn, by }] }, now)
 }
 
-/** توزيع عشوائي متوازن: قائد لكل فريق ثم الباقون بالتناوب. */
-export function randomSeats(ids, teams, rnd = Math.random) {
+/** توزيع عشوائي متوازن: قائد لكل فريق ثم الباقون بالتناوب، ومن زاد عن الحد يبقى بلا فريق. */
+export function randomSeats(ids, teams, cap = 0, rnd = Math.random) {
   return Object.fromEntries(
-    shuffle(ids, rnd).map((id, i) => [id, { team: i % teams, role: i < teams ? 'lead' : 'guess' }]),
+    shuffle(ids, rnd).map((id, i) => [id, cap && i >= teams * cap ? { team: null, role: null } : { team: i % teams, role: i < teams ? 'lead' : 'guess' }]),
   )
 }

@@ -3,6 +3,7 @@ import { BLACK, LAYOUTS, UNLIMITED, clueProblem, endTurn, giveClue, mayAct, rema
 import { TEAMS, kindClass, kindName } from './teams.js'
 import { read, write } from './identity.js'
 import { TeamPanel, Name } from './Roster.jsx'
+import { RoomSettings } from './Host.jsx'
 import { useShare } from './Share.jsx'
 import { Brand } from './Brand.jsx'
 import { Avatar, avatarOf } from './Avatar.jsx'
@@ -49,7 +50,7 @@ function useCountdown(state, room, mayEnforce) {
   return left
 }
 
-export function Table({ room, state, players, me, canHost, onLeave }) {
+export function Table({ room, state, players, everyone, me, canHost, manage, onLeave }) {
   const [copied, share] = useShare()
   const { teams } = state.settings
   const { cols } = LAYOUTS[teams]
@@ -142,12 +143,13 @@ export function Table({ room, state, players, me, canHost, onLeave }) {
 
       <aside className="side">
         <div className={`teams n${teams}`}>
-          {list.map((t) => <TeamPanel key={t} team={t} state={state} players={players} me={me} room={room} sawKey={sawKey} />)}
+          {list.map((t) => <TeamPanel key={t} team={t} state={state} players={players} me={me} room={room} sawKey={sawKey} canHost={canHost} manage={manage} />)}
         </div>
         {watchers.length > 0 && (
-          <section className="watchers"><h3>يتفرجون</h3><ul>{watchers.map((p) => <Name key={p.id} p={p} me={me} />)}</ul></section>
+          <section className="watchers"><h3>يتفرجون</h3><ul>{watchers.map((p) => <Name key={p.id} p={p} me={me} host={state.host} manage={manage} />)}</ul></section>
         )}
         <Log log={state.log} />
+        {canHost && <details className="more"><summary>إعدادات الغرفة</summary><RoomSettings room={room} state={state} everyone={everyone} /></details>}
       </aside>
     </main>
   )

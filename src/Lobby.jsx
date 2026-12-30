@@ -1,4 +1,6 @@
-import { LAYOUTS, TEAM_CHOICES, TIMERS, randomSeats, startGame } from './game.js'
+import { CAPS, LAYOUTS, TEAM_CHOICES, TIMERS, randomSeats, startGame } from './game.js'
+import { assignSeats } from './access.js'
+import { RoomSettings } from './Host.jsx'
 import { TEAMS } from './teams.js'
 import { read, write } from './identity.js'
 import { TeamPanel, Name } from './Roster.jsx'
@@ -19,9 +21,9 @@ export function begin(room) {
   })
 }
 
-export function Lobby({ room, state, players, me, canHost, onLeave }) {
+export function Lobby({ room, state, players, everyone, me, canHost, manage, onLeave }) {
   const [copied, share] = useShare()
-  const { teams, timer } = state.settings
+  const { teams, timer, start = null, cap = 0, free = true } = state.settings
   const layout = LAYOUTS[teams]
   const list = Array.from({ length: teams }, (_, i) => i)
   const online = players.filter((p) => p.online)
@@ -29,7 +31,7 @@ export function Lobby({ room, state, players, me, canHost, onLeave }) {
   const missing = list.filter((t) => !['lead', 'guess'].every((r) => online.some((p) => p.team === t && p.role === r)))
   const set = (patch) => room.dispatch((s) => ({ ...s, settings: { ...s.settings, ...patch } }))
   const mix = () =>
-    room.dispatch((s) => ({ ...s, assign: { id: Math.random().toString(36).slice(2), seats: randomSeats(online.map((p) => p.id), teams) } }))
+    room.dispatch((s) => assignSeats(s, randomSeats(online.map((p) => p.id), teams, cap)))
 
   return (
     <main className="lobby">
@@ -58,7 +60,7 @@ export function Lobby({ room, state, players, me, canHost, onLeave }) {
             <legend>عدد الفرق</legend>
             <div className="seg">
               {TEAM_CHOICES.map((n) => (
-                <button key={n} type="button" aria-pressed={teams === n} onClick={() => set({ teams: n })}>{COUNT[n]}</button>
+                <button key={n} type="button" aria-pressed={teams === n} onClick={() => set({ teams: n, start: start < n ? start : null })}>{COUNT[n]}</button>
               ))}
             </div>
             <p className="deck">{layout.cards} بطاقة، منها {BLACKS[layout.black]}</p>
@@ -73,25 +75,55 @@ export function Lobby({ room, state, players, me, canHost, onLeave }) {
             </div>
           </fieldset>
 
+          <details className="more">
+            <summary>إعدادات أكثر</summary>
+            <fieldset disabled={!canHost}>
+              <legend>من يبدأ</legend>
+              <div className="seg">
+                {[null, ...list].map((t) => (
+                  <button key={t ?? 'any'} type="button" aria-pressed={start === t} onClick={() => set({ start: t })}>{t == null ? 'عشوائي' : TEAMS[t].name}</button>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset disabled={!canHost}>
+              <legend>أقصى عدد للفريق مع قائده</legend>
+              <div className="seg">
+                {CAPS.map((n) => (
+                  <button key={n} type="button" aria-pressed={cap === n} onClick={() => set({ cap: n })}>{n || 'بلا حد'}</button>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset disabled={!canHost}>
+              <legend>من يختار الفرق</legend>
+              <div className="seg">
+                {[[true, 'كل لاعب لنفسه'], [false, 'المشرف فقط']].map(([v, label]) => (
+                  <button key={label} type="button" aria-pressed={free === v} onClick={() => set({ free: v })}>{label}</button>
+                ))}
+              </div>
+            </fieldset>
+            {canHost && <RoomSettings room={room} state={state} everyone={everyone} />}
+          </details>
+
           {canHost ? (
             <>
               <button className="btn main" onClick={() => begin(room)}>ابدأ اللعبة</button>
               <button className="btn" onClick={mix}>وزّع اللاعبين عشوائيًا</button>
+              <p className="note">المس اسم أي لاعب لتنقله أو تخرجه.</p>
               {missing.length > 0 && (
                 <p className="note">ينقص {missing.map((t) => `الفريق ${TEAMS[t].name}`).join(' و')} قائد أو لاعب.</p>
               )}
             </>
           ) : (
-            <p className="note">اختر فريقك، وصاحب الغرفة يبدأ اللعبة.</p>
+            <p className="note">{free ? 'اختر فريقك، والمشرف يبدأ اللعبة.' : 'المشرف يوزّع الفرق ويبدأ اللعبة.'}</p>
           )}
         </section>
 
         <div className={`teams n${teams}`}>
-          {list.map((t) => <TeamPanel key={t} team={t} state={state} players={players} me={me} room={room} />)}
+          {list.map((t) => <TeamPanel key={t} team={t} state={state} players={players} me={me} room={room} canHost={canHost} manage={manage} />)}
           {waiting.length > 0 && (
             <section className="watchers">
               <h3>لم يختاروا فريقًا</h3>
-              <ul>{waiting.map((p) => <Name key={p.id} p={p} me={me} />)}</ul>
+              <ul>{waiting.map((p) => <Name key={p.id} p={p} me={me} host={state.host} manage={manage} />)}</ul>
             </section>
           )}
         </div>
