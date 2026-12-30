@@ -18,10 +18,10 @@
   --petal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' fill='none' stroke='%232a1c00' stroke-width='1.6'%3E%3Ccircle cx='0' cy='0' r='18'/%3E%3Ccircle cx='36' cy='0' r='18'/%3E%3Ccircle cx='0' cy='36' r='18'/%3E%3Ccircle cx='36' cy='36' r='18'/%3E%3Ccircle cx='18' cy='18' r='18'/%3E%3C/svg%3E");
 }
 
-/* --c لون الفريق، --hi أعلى التدرج، --on الكتابة فوقه، --pat نقشه، --bust صورة قائده */
-.t-red, .tile-red { --c: #a3211c; --hi: #c93a2e; --on: #fff; --pat: var(--star); --bust: url('./assets/leader-red.webp'); --medal: url('./assets/medallion-red.webp'); --full: url('./assets/ornament-red.webp'); }
-.t-blue, .tile-blue { --c: #14508f; --hi: #2a72ba; --on: #fff; --pat: var(--diamond); --bust: url('./assets/leader-blue.webp'); --medal: url('./assets/medallion-blue.webp'); --full: url('./assets/ornament-blue.webp'); }
-.t-green, .tile-green { --c: #2f6b22; --hi: #4c8f35; --on: #fff; --pat: var(--hex); --bust: url('./assets/leader-green.webp'); --medal: url('./assets/medallion-green.webp'); --full: url('./assets/ornament-green.webp'); }
+/* --c لون الفريق، --hi أعلى التدرج، --on الكتابة فوقه، --pat نقشه، --bust صورة قائده، --shade خلفيتها */
+.t-red, .tile-red { --c: #a3211c; --hi: #c93a2e; --on: #fff; --pat: var(--star); --bust: url('./assets/leader-red.webp'); --shade: #851e19; --medal: url('./assets/medallion-red.webp'); --full: url('./assets/ornament-red.webp'); }
+.t-blue, .tile-blue { --c: #14508f; --hi: #2a72ba; --on: #fff; --pat: var(--diamond); --bust: url('./assets/leader-blue.webp'); --shade: #143f70; --medal: url('./assets/medallion-blue.webp'); --full: url('./assets/ornament-blue.webp'); }
+.t-green, .tile-green { --c: #2f6b22; --hi: #4c8f35; --on: #fff; --pat: var(--hex); --bust: url('./assets/leader-green.webp'); --shade: #2f581e; --medal: url('./assets/medallion-green.webp'); --full: url('./assets/ornament-green.webp'); }
 .t-yellow, .tile-yellow { --c: #e0a020; --hi: #f3bd45; --on: #2a1c00; --pat: var(--petal); --bust: none; }
 .tile-neutral { --c: #a67c50; --hi: #b98f60; --on: #24130a; --pat: none; --medal: url('./assets/medallion-neutral.webp'); --full: url('./assets/ornament-neutral.webp'); }
 .tile-black { --c: #0f0d0d; --hi: #2b2828; --on: #fff; --pat: none; }
@@ -102,7 +102,7 @@ input, select { min-height: 48px; padding: 0.4rem 0.9rem; border: 0; border-radi
 /* الفرق: صورة القائد على طرف البطاقة، والأسماء بجانبها */
 .team {
   position: relative; overflow: hidden; padding: 0.7rem 0.8rem 0.8rem; border-radius: 12px; color: var(--on); display: grid; gap: 0.5rem; align-content: start;
-  background: linear-gradient(var(--hi), var(--c)); box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.28), 0 4px 10px rgb(42 22 11 / 0.4);
+  background: linear-gradient(to left, transparent 25%, var(--shade, transparent) 62%), linear-gradient(var(--hi), var(--c)); box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.28), 0 4px 10px rgb(42 22 11 / 0.4);
 }
 .bust { background: var(--bust) 68% top / cover no-repeat; }
 .team .bust { position: absolute; inset-block: 2px; inset-inline-end: 2px; width: 46%; border-radius: 10px; mask: linear-gradient(to left, transparent, #000 28%); }
@@ -194,7 +194,7 @@ fieldset:disabled .seg button[aria-pressed='false'] { opacity: 0.5; }
 .scores { display: flex; gap: 6px; }
 .score {
   position: relative; flex: 1; min-width: 0; height: 66px; overflow: hidden; border-radius: 10px; color: var(--on); display: grid; align-content: center; justify-items: start; padding-inline-start: 0.6rem;
-  background: linear-gradient(var(--hi), var(--c)); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.3), 0 3px 8px rgb(42 22 11 / 0.4); line-height: 1; transition: box-shadow 0.3s;
+  background: linear-gradient(to left, transparent 25%, var(--shade, transparent) 62%), linear-gradient(var(--hi), var(--c)); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.3), 0 3px 8px rgb(42 22 11 / 0.4); line-height: 1; transition: box-shadow 0.3s;
 }
 .score .bust { position: absolute; inset-block: 1.5px; inset-inline-end: 1.5px; width: 52px; border-radius: 8px; mask: linear-gradient(to left, transparent, #000 25%); }
 .score span { position: relative; font-size: 0.8rem; font-weight: 600; }
