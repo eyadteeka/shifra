@@ -209,6 +209,11 @@ fieldset:disabled .seg button[aria-pressed='false'] { opacity: 0.5; }
 @media (max-width: 959px) {
   .table { grid-template-columns: minmax(0, 1fr); }
   .table .top { flex-wrap: wrap; gap: 0.35rem; }
+  /* السجل تحت اللوح مباشرة ثم الفرق، واللوح أقصر قليلًا ليظهر السجل بلا تمرير. */
+  .side { display: contents; }
+  .side .teams, .side .watchers { order: 2; }
+  .log { order: 1; height: 8.2rem; overflow: auto; overscroll-behavior: contain; padding: 0.5rem 0.8rem; border-radius: 10px; background: var(--veil); }
+  .board { grid-auto-rows: clamp(46px, calc((100dvh - 390px) / var(--rows) - 5px), 92px); }
   .table .brand { font-size: 1.2rem; }
   .table .top .btn { padding-inline: 0.5rem; font-size: 0.85rem; }
 }

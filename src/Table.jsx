@@ -184,10 +184,10 @@ function ClueForm({ state, onGive }) {
 }
 
 function Log({ log }) {
-  if (!log.length) return null
   return (
     <section className="log">
-      <h3>ما حدث</h3>
+      <h3>سجل المباراة</h3>
+      {!log.length && <p>تظهر هنا التلميحات والبطاقات المكشوفة.</p>}
       <ol>
         {log.map((e, i) => (
           <li key={i}>
