@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { admit, entry, isFull, kick, pardon, placePlayer, setHost, setLocked, setPass } from './access.js'
+import { toLobby } from './game.js'
 import { TEAMS } from './teams.js'
 import { Avatar, avatarOf } from './Avatar.jsx'
 
@@ -29,6 +30,27 @@ export function PlayerDialog({ player, room, state, players, onClose }) {
         })}
         {player.online && player.id !== state.host && <button className="btn" onClick={() => run((s) => setHost(s, player.id))}>سلّمه الإشراف</button>}
         {player.id !== state.host && <button className="btn danger" onClick={() => run((s) => kick(s, player))}>أخرجه من الغرفة</button>}
+        <button className="btn quiet" onClick={onClose}>إغلاق</button>
+      </div>
+    </dialog>
+  )
+}
+
+/** زر الضبط وقت المباراة: كل ما يوقف اللعبة أو يخرج منها هنا، بعيدًا عن لمسة خاطئة. */
+export function MatchMenu({ room, state, everyone, canHost, onLeave, onRestart, onClose }) {
+  const ref = useRef(null)
+  useEffect(() => { ref.current.showModal() }, [])
+  const over = state.phase === 'over'
+  const ask = (question, act) => { if (over || confirm(question)) { act(); onClose() } }
+
+  return (
+    <dialog ref={ref} className="sheet" aria-label="الضبط" onClose={onClose} onClick={(e) => e.target === ref.current && onClose()}>
+      <div>
+        <header><h2>الضبط</h2></header>
+        {canHost && <RoomSettings room={room} state={state} everyone={everyone} />}
+        {canHost && <button className="btn" onClick={() => ask('تبدأ لعبة جديدة بالفرق نفسها وتنتهي هذه؟', onRestart)}>أعد اللعبة</button>}
+        {canHost && <button className="btn" onClick={() => ask('ترجعون إلى اختيار الفرق وتنتهي هذه اللعبة؟', () => room.dispatch(toLobby))}>غيّر الفرق</button>}
+        <button className="btn danger" onClick={onLeave}>اخرج من الغرفة</button>
         <button className="btn quiet" onClick={onClose}>إغلاق</button>
       </div>
     </dialog>

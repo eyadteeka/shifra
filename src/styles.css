@@ -167,11 +167,10 @@ fieldset:disabled .seg button[aria-pressed='false'] { opacity: 0.5; }
 .more[open] { padding-bottom: 0.9rem; }
 .more > * + * + *, .roomset > * + * { margin-top: 0.9rem; }
 .more .seg button { font-size: 0.88rem; }
-.more legend, .roomset label { display: block; margin-bottom: 0.4rem; padding: 0; color: var(--gold); font-weight: 500; }
+.more legend, .roomset :is(legend, label) { display: block; margin-bottom: 0.4rem; padding: 0; color: var(--gold); font-weight: 500; }
 .roomset .join input { text-align: start; width: 0; }
 .setup, .setup fieldset { min-width: 0; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
-.table > .side > .more { order: 3; background: var(--panel); border-radius: 14px; box-shadow: var(--rim); }
 .who.pick { border: 0; padding-block: 0.1rem; padding-inline: 0.3rem 0.7rem; min-height: 40px; border-radius: 20px; background: rgb(0 0 0 / 0.28); font-weight: 600; text-align: start; text-shadow: inherit; }
 .full { font-size: 0.85rem; }
 .sheet { margin: auto auto 0; width: min(100%, 440px); max-width: none; padding: 0; border: 0; border-radius: 18px 18px 0 0; background: #2b1b13; color: var(--cream); box-shadow: var(--rim); }
@@ -240,6 +239,10 @@ fieldset:disabled .seg button[aria-pressed='false'] { opacity: 0.5; }
 .shut .face:not(:disabled):hover::before { filter: brightness(1.05); }
 .marked .face, .marked .face::before { box-shadow: inset 0 0 0 3px var(--c, var(--ink)), 0 2px 0 #3d210e; }
 .shut.marked { --c: #2a160b; }
+/* بطاقات فريق القائد التي يقصدها بتلميحه */
+.known.marked .face { box-shadow: inset 0 0 0 3px #fff, 0 0 0 2px var(--ink); }
+.known.marked .face::before { box-shadow: none; }
+.known.marked .face::after { content: '✓'; position: absolute; top: 2px; inset-inline-start: 2px; width: 1.05rem; height: 1.05rem; border-radius: 50%; background: #fff; color: #17191b; font: 700 0.72rem/1.05rem sans-serif; text-align: center; }
 
 /* مفتاح القائد: لون كامل بلا نقش. المكشوفة: ورقة فريقها كاملة. */
 .known .face, .open .face { background: linear-gradient(var(--hi), var(--c)); color: var(--on); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35), 0 2px 0 #3d210e; }
@@ -320,7 +323,6 @@ fieldset:disabled .seg button[aria-pressed='false'] { opacity: 0.5; }
   .table .top .brand small { font-size: 0.85rem; }
   .table .top .btn { grid-area: code; align-self: start; justify-self: end; }
   .table .top .btn:nth-of-type(1) { justify-self: start; }
-  .table .top .btn:nth-last-of-type(2):not(:nth-of-type(1)) { align-self: center; }
   .scores { display: none; }
   .play, .side { display: contents; }
   .status { grid-area: status; flex-direction: column; min-height: 130px; }
@@ -334,7 +336,6 @@ fieldset:disabled .seg button[aria-pressed='false'] { opacity: 0.5; }
   .side .team .bust { width: 38%; }
   .side .team > header { grid-column: 1 / -1; }
   .watchers { grid-area: watch; align-self: start; }
-  .table > .side > .more { grid-area: watch; align-self: end; max-height: 100%; overflow: auto; }
   .sheet { margin: auto; border-radius: 18px; }
   .log { grid-area: log; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
   .board { grid-area: board; gap: 7px; padding: 10px; grid-auto-rows: auto; grid-template-rows: repeat(var(--rows), minmax(0, 1fr)); }
