@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { admit, entry, isFull, kick, pardon, placePlayer, setHost, setLocked, setPass } from './access.js'
 import { toLobby } from './game.js'
-import { TEAMS } from './teams.js'
+import { TEAMS, missingText } from './teams.js'
 import { Avatar, avatarOf } from './Avatar.jsx'
 import { play, setSoundOn, soundOn } from './sound.js'
 
@@ -38,7 +38,7 @@ export function PlayerDialog({ player, room, state, players, onClose }) {
 }
 
 /** زر الضبط وقت المباراة: كل ما يوقف اللعبة أو يخرج منها هنا، بعيدًا عن لمسة خاطئة. */
-export function MatchMenu({ room, state, everyone, canHost, onLeave, onRestart, onClose }) {
+export function MatchMenu({ room, state, everyone, canHost, missing, onLeave, onRestart, onClose }) {
   const ref = useRef(null)
   useEffect(() => { ref.current.showModal() }, [])
   const [sound, setSound] = useState(soundOn)
@@ -58,7 +58,8 @@ export function MatchMenu({ room, state, everyone, canHost, onLeave, onRestart, 
           </div>
         </fieldset>
         {canHost && <RoomSettings room={room} state={state} everyone={everyone} />}
-        {canHost && <button className="btn" onClick={() => ask('تبدأ لعبة جديدة بالفرق نفسها وتنتهي هذه؟', onRestart)}>أعد اللعبة</button>}
+        {canHost && <button className="btn" disabled={missing.length > 0} onClick={() => ask('تبدأ لعبة جديدة بالفرق نفسها وتنتهي هذه؟', onRestart)}>أعد اللعبة</button>}
+        {canHost && missing.length > 0 && <p className="note">للإعادة ينقص {missingText(missing)}.</p>}
         {canHost && <button className="btn" onClick={() => ask('ترجعون إلى اختيار الفرق وتنتهي هذه اللعبة؟', () => room.dispatch(toLobby))}>غيّر الفرق</button>}
         <button className="btn danger" onClick={onLeave}>اخرج من الغرفة</button>
         <button className="btn quiet" onClick={onClose}>إغلاق</button>

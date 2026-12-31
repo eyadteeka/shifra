@@ -1,7 +1,7 @@
 import { CAPS, LAYOUTS, TEAM_CHOICES, TIMERS, randomSeats, startGame } from './game.js'
-import { assignSeats } from './access.js'
+import { assignSeats, missingRoles } from './access.js'
 import { RoomSettings } from './Host.jsx'
-import { TEAMS } from './teams.js'
+import { TEAMS, missingText } from './teams.js'
 import { read, write } from './identity.js'
 import { TeamPanel, Name } from './Roster.jsx'
 import { Qr, useShare } from './Share.jsx'
@@ -21,14 +21,14 @@ export function begin(room) {
   })
 }
 
-export function Lobby({ room, state, players, everyone, me, canHost, manage, onLeave }) {
+export function Lobby({ room, state, players, everyone, me, canHost, ready, manage, onLeave }) {
   const [copied, share] = useShare()
   const { teams, timer, start = null, cap = 0, free = true } = state.settings
   const layout = LAYOUTS[teams]
   const list = Array.from({ length: teams }, (_, i) => i)
   const online = players.filter((p) => p.online)
   const waiting = online.filter((p) => p.team == null)
-  const missing = list.filter((t) => !['lead', 'guess'].every((r) => online.some((p) => p.team === t && p.role === r)))
+  const missing = missingRoles(players, teams)
   const set = (patch) => room.dispatch((s) => ({ ...s, settings: { ...s.settings, ...patch } }))
   const mix = () =>
     room.dispatch((s) => assignSeats(s, randomSeats(online.map((p) => p.id), teams, cap)))
@@ -106,12 +106,10 @@ export function Lobby({ room, state, players, everyone, me, canHost, manage, onL
 
           {canHost ? (
             <>
-              <button className="btn main" onClick={() => begin(room)}>ابدأ اللعبة</button>
+              <button className="btn main" disabled={!ready || missing.length > 0} onClick={() => begin(room)}>ابدأ اللعبة</button>
+              {missing.length > 0 && <p className="note">لتبدأ اللعبة ينقص {missingText(missing)}.</p>}
               <button className="btn" onClick={mix}>وزّع اللاعبين عشوائيًا</button>
               <p className="note">المس اسم أي لاعب لتنقله أو تخرجه.</p>
-              {missing.length > 0 && (
-                <p className="note">ينقص {missing.map((t) => `الفريق ${TEAMS[t].name}`).join(' و')} قائد أو لاعب.</p>
-              )}
             </>
           ) : (
             <p className="note">{free ? 'اختر فريقك، والمشرف يبدأ اللعبة.' : 'المشرف يوزّع الفرق ويبدأ اللعبة.'}</p>

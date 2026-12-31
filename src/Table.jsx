@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { BLACK, LAYOUTS, UNLIMITED, clueProblem, endTurn, giveClue, mayAct, remaining, reveal, toLobby, visibleCards } from './game.js'
-import { TEAMS, kindClass, kindName } from './teams.js'
-import { read, write } from './identity.js'
+import { TEAMS, kindClass, kindName, missingText } from './teams.js'
+import { missingRoles } from './access.js'
+import { readSeat, saveSeat } from './identity.js'
 import { TeamPanel, Name } from './Roster.jsx'
 import { MatchMenu } from './Host.jsx'
 import { useShare } from './Share.jsx'
@@ -66,7 +67,7 @@ function useSounds(state, myTeam) {
   }, [gameId, phase, log.length])
 }
 
-export function Table({ room, state, players, everyone, me, canHost, manage, onLeave }) {
+export function Table({ room, state, players, everyone, me, canHost, ready, manage, onLeave }) {
   const [copied, share] = useShare()
   const [menu, setMenu] = useState(false)
   const { teams } = state.settings
@@ -75,12 +76,11 @@ export function Table({ room, state, players, everyone, me, canHost, manage, onL
   const list = Array.from({ length: teams }, (_, i) => i)
 
   // من رأى مفتاح الألوان في هذه اللعبة يبقى قائدًا أو متفرجًا حتى نهايتها.
-  const keyName = `shifra:key:${room.code}`
   const isLead = me.role === 'lead'
   useEffect(() => {
-    if (isLead && state.phase === 'play') write(sessionStorage, keyName, state.gameId)
-  }, [isLead, state.phase, state.gameId, keyName])
-  const sawKey = isLead || read(sessionStorage, keyName) === state.gameId
+    if (isLead && state.phase === 'play') saveSeat(room.code, room.id, { key: state.gameId })
+  }, [isLead, state.phase, state.gameId, room])
+  const sawKey = isLead || readSeat(room.code, room.id).key === state.gameId
 
   const turnKey = `${state.gameId}:${state.turnNo}`
   const myTurn = !over && me.team === state.turn
@@ -101,7 +101,10 @@ export function Table({ room, state, players, everyone, me, canHost, manage, onL
   const [plan, setPlan] = useState({ k: null, i: [] })
   const planned = isLead && plan.k === turnKey ? plan.i : []
   const togglePlan = (i) => setPlan({ k: turnKey, i: planned.includes(i) ? planned.filter((x) => x !== i) : [...planned, i] })
-  const show = (i) => room.dispatch((s) => reveal(s, { team: me.team, role: me.role, index: i, by: me.name }))
+  // حركات اللاعبين مربوطة بهذا الدور، فلا تُنفَّذ في دور لاحق إن أُعيدت.
+  const move = (change) => room.dispatch((s) => (`${s.gameId}:${s.turnNo}` === turnKey ? change(s) : null), { retry: true })
+  const show = (i) => move((s) => reveal(s, { team: me.team, role: me.role, index: i, by: me.name }))
+  const missing = missingRoles(players, teams)
 
   const tint = TEAMS[over ? state.winner : state.turn].key
   const watchers = players.filter((p) => p.online && p.team == null)
@@ -138,19 +141,20 @@ export function Table({ room, state, players, everyone, me, canHost, manage, onL
         </div>
 
         <div className={`dock${canClue ? ' asks' : ''}`}>
-          {canClue && <ClueForm key={turnKey} state={state} planned={planned.length} onGive={(word, count) => room.dispatch((s) => giveClue(s, { team: me.team, role: me.role, word, count, by: me.name }))} />}
+          {canClue && <ClueForm key={turnKey} state={state} planned={planned.length} ready={ready} onGive={(word, count) => move((s) => giveClue(s, { team: me.team, role: me.role, word, count, by: me.name }))} />}
           {state.clue && (
             <div className="clue">
               <strong>{state.clue.w}</strong><b>{countText(state.clue.n)}</b>
-              {canGuess && <button className="btn" onClick={() => room.dispatch((s) => (s.turnNo === state.turnNo ? endTurn(s, { team: me.team, role: me.role, by: me.name }) : null))}>تخطَّ الدور</button>}
+              {canGuess && <button className="btn" disabled={!ready} onClick={() => move((s) => endTurn(s, { team: me.team, role: me.role, by: me.name }))}>تخطَّ الدور</button>}
             </div>
           )}
           {/* زر الكشف هنا لا على البطاقة: لمسة ثانية بالخطأ لا تكشفها. */}
-          {canGuess && picked != null && <button className="btn main reveal" onClick={() => show(picked)}>اكشف «{state.cards[picked].w}»</button>}
+          {canGuess && picked != null && <button className="btn main reveal" disabled={!ready} onClick={() => show(picked)}>اكشف «{state.cards[picked].w}»</button>}
           {over && canHost && (
             <div className="again">
-              <button className="btn main" onClick={() => begin(room)}>العب من جديد</button>
+              <button className="btn main" disabled={!ready || missing.length > 0} onClick={() => begin(room)}>العب من جديد</button>
               <button className="btn" onClick={() => room.dispatch(toLobby)}>غيّر الفرق</button>
+              {missing.length > 0 && <p className="note">للعب من جديد ينقص {missingText(missing)}.</p>}
             </div>
           )}
           {canSkip && (
@@ -171,7 +175,7 @@ export function Table({ room, state, players, everyone, me, canHost, manage, onL
         <Log log={state.log} />
       </aside>
 
-      {menu && <MatchMenu room={room} state={state} everyone={everyone} canHost={canHost} onLeave={onLeave} onRestart={() => begin(room)} onClose={() => setMenu(false)} />}
+      {menu && <MatchMenu room={room} state={state} everyone={everyone} canHost={canHost} missing={missing} onLeave={onLeave} onRestart={() => begin(room)} onClose={() => setMenu(false)} />}
     </main>
   )
 }
@@ -222,7 +226,7 @@ function Tile({ card, index, known, drawn, marks, canPick, marked, onMark }) {
 }
 
 /** planned عدد البطاقات التي لمسها القائد. العدد يتبعها، وله أن يغيّره بيده. */
-function ClueForm({ state, planned, onGive }) {
+function ClueForm({ state, planned, ready, onGive }) {
   const [word, setWord] = useState('')
   const [typed, setTyped] = useState(null)
   const count = typed?.at === planned ? typed.n : String(planned || 1)
@@ -241,7 +245,7 @@ function ClueForm({ state, planned, onGive }) {
         {[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => <option key={n}>{n}</option>)}
         <option value={UNLIMITED}>∞</option>
       </select>
-      <button className="btn main">أعطِ التلميح</button>
+      <button className="btn main" disabled={!ready}>أعطِ التلميح</button>
       {error && <p className="error" role="alert">{error}</p>}
     </form>
   )

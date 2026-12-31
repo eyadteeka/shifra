@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { lobbyState } from './game.js'
 import { Room, cleanCode, newCode } from './room.js'
 import { entry, isExtra } from './access.js'
-import { identity, read, write } from './identity.js'
+import { identity, read, readSeat, saveSeat, write } from './identity.js'
 import { Home } from './Home.jsx'
 import { Lobby } from './Lobby.jsx'
 import { Table } from './Table.jsx'
@@ -26,11 +26,11 @@ export default function App() {
     if (roomRef.current) return
     const target = joinCode || newCode()
     write(localStorage, 'shifra:name', name)
-    const seat = read(sessionStorage, `shifra:seat:${target}`, { team: null, role: null })
+    const { team = null, role = null, pass } = readSeat(target, id)
     const next = new Room({
       code: target,
       id,
-      me: { name, avatar: read(localStorage, 'shifra:avatar'), joined: Date.now(), ...seat },
+      me: { name, avatar: read(localStorage, 'shifra:avatar'), joined: Date.now(), team, role, pass },
       initial: joinCode ? null : lobbyState(id),
     })
     roomRef.current = next
@@ -67,7 +67,7 @@ export default function App() {
 }
 
 function InRoom({ room, onLeave }) {
-  const { state, me, players: everyone, connected } = useSyncExternalStore(room.subscribe, room.getSnapshot)
+  const { state, me, players: everyone, connected, ready, notice } = useSyncExternalStore(room.subscribe, room.getSnapshot)
   const [slow, setSlow] = useState(false)
   const [managed, setManaged] = useState(null)
   const mine = state ? entry(state, me) : null
@@ -79,15 +79,14 @@ function InRoom({ room, onLeave }) {
   }, [])
 
   useEffect(() => {
-    write(sessionStorage, `shifra:seat:${room.code}`, { team: me.team, role: me.role, pass: me.pass })
+    saveSeat(room.code, room.id, { team: me.team, role: me.role, pass: me.pass })
   }, [room, me.team, me.role, me.pass])
 
   // المقعد الذي حدده المشرف ينشره في الحالة، وصاحبه يطبّقه مرة واحدة.
   const seat = state?.seats?.[room.id]
   useEffect(() => {
-    const key = `shifra:assign:${room.code}`
-    if (!seat || read(sessionStorage, key) === seat.n) return
-    write(sessionStorage, key, seat.n)
+    if (!seat || readSeat(room.code, room.id).assigned === seat.n) return
+    saveSeat(room.code, room.id, { assigned: seat.n })
     room.updateMe({ team: seat.team, role: seat.role })
   }, [room, seat])
 
@@ -119,11 +118,12 @@ function InRoom({ room, onLeave }) {
   // إن خرج صاحب الغرفة فلا تتوقف اللعبة: يأخذ أي لاعب صلاحياته.
   const canHost = state.host === room.id || !seats.some((p) => p.id === state.host && p.online)
   const target = canHost && seats.find((p) => p.id === managed && p.id !== room.id)
-  const props = { room, state, players: seats, everyone, me: self, canHost, manage: canHost ? setManaged : null, onLeave }
+  const props = { room, state, players: seats, everyone, me: self, canHost, ready, manage: canHost ? setManaged : null, onLeave }
 
   return (
     <>
-      {!connected && <p className="offline" role="status">انقطع الاتصال، نحاول الرجوع…</p>}
+      {!ready && <p className="offline" role="status">لا يوجد اتصال. اللعب متوقف على هاتفك حتى يرجع…</p>}
+      {ready && notice && <p className="offline" role="status">{notice}</p>}
       {state.phase === 'lobby' ? <Lobby {...props} /> : <Table {...props} />}
       {target && <PlayerDialog key={target.id} player={target} room={room} state={state} players={seats} onClose={() => setManaged(null)} />}
     </>
