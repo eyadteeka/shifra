@@ -167,7 +167,7 @@ fieldset:disabled .seg button[aria-pressed='false'] { opacity: 0.5; }
 .more[open] { padding-bottom: 0.9rem; }
 .more > * + * + *, .roomset > * + * { margin-top: 0.9rem; }
 .more .seg button { font-size: 0.88rem; }
-.more legend, .roomset :is(legend, label) { display: block; margin-bottom: 0.4rem; padding: 0; color: var(--gold); font-weight: 500; }
+:is(.more, .sheet) legend, .roomset :is(legend, label) { display: block; margin-bottom: 0.4rem; padding: 0; color: var(--gold); font-weight: 500; }
 .roomset .join input { text-align: start; width: 0; }
 .setup, .setup fieldset { min-width: 0; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }

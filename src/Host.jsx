@@ -3,6 +3,7 @@ import { admit, entry, isFull, kick, pardon, placePlayer, setHost, setLocked, se
 import { toLobby } from './game.js'
 import { TEAMS } from './teams.js'
 import { Avatar, avatarOf } from './Avatar.jsx'
+import { play, setSoundOn, soundOn } from './sound.js'
 
 /** ما يفعله المشرف بلاعب: نقله، أو تسليمه الإشراف، أو إخراجه. */
 export function PlayerDialog({ player, room, state, players, onClose }) {
@@ -40,6 +41,7 @@ export function PlayerDialog({ player, room, state, players, onClose }) {
 export function MatchMenu({ room, state, everyone, canHost, onLeave, onRestart, onClose }) {
   const ref = useRef(null)
   useEffect(() => { ref.current.showModal() }, [])
+  const [sound, setSound] = useState(soundOn)
   const over = state.phase === 'over'
   const ask = (question, act) => { if (over || confirm(question)) { act(); onClose() } }
 
@@ -47,6 +49,14 @@ export function MatchMenu({ room, state, everyone, canHost, onLeave, onRestart, 
     <dialog ref={ref} className="sheet" aria-label="الضبط" onClose={onClose} onClick={(e) => e.target === ref.current && onClose()}>
       <div>
         <header><h2>الضبط</h2></header>
+        <fieldset>
+          <legend>الصوت على هاتفك</legend>
+          <div className="seg">
+            {[[true, 'مسموع'], [false, 'مكتوم']].map(([v, label]) => (
+              <button key={label} type="button" aria-pressed={sound === v} onClick={() => { setSoundOn(v); setSound(v); play('pick') }}>{label}</button>
+            ))}
+          </div>
+        </fieldset>
         {canHost && <RoomSettings room={room} state={state} everyone={everyone} />}
         {canHost && <button className="btn" onClick={() => ask('تبدأ لعبة جديدة بالفرق نفسها وتنتهي هذه؟', onRestart)}>أعد اللعبة</button>}
         {canHost && <button className="btn" onClick={() => ask('ترجعون إلى اختيار الفرق وتنتهي هذه اللعبة؟', () => room.dispatch(toLobby))}>غيّر الفرق</button>}

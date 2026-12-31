@@ -8,6 +8,7 @@ import { useShare } from './Share.jsx'
 import { Brand } from './Brand.jsx'
 import { Avatar, avatarOf } from './Avatar.jsx'
 import { begin } from './Lobby.jsx'
+import { cuesFor, play } from './sound.js'
 
 const countText = (n) => (n === UNLIMITED ? '∞' : n)
 
@@ -50,6 +51,21 @@ function useCountdown(state, room, mayEnforce) {
   return left
 }
 
+/** يُسمع كل جهاز ما استجد في السجل. من دخل متأخرًا لا يسمع ما فاته. */
+function useSounds(state, myTeam) {
+  const seen = useRef(null)
+  const { gameId, phase, winner, log } = state
+  useEffect(() => {
+    const before = seen.current
+    seen.current = { gameId, phase, count: log.length }
+    if (before?.gameId !== gameId) return log.length === 0 ? play('deal') : undefined
+    if (log.length <= before.count) return
+    const ended = phase === 'over' && before.phase !== 'over'
+    for (const [name, delay] of cuesFor(log.slice(before.count), { ended, winner, myTeam })) play(name, delay)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gameId, phase, log.length])
+}
+
 export function Table({ room, state, players, everyone, me, canHost, manage, onLeave }) {
   const [copied, share] = useShare()
   const [menu, setMenu] = useState(false)
@@ -80,6 +96,7 @@ export function Table({ room, state, players, everyone, me, canHost, manage, onL
   const marksOn = (i) => players.filter((p) => p.team === state.turn && p.marks?.k === turnKey && p.marks.i.includes(i))
   const toggle = (i) =>
     room.updateMe({ marks: { k: turnKey, i: myMarks.includes(i) ? myMarks.filter((x) => x !== i) : [...myMarks, i] } })
+  useSounds(state, me.team)
   // ما يقصده القائد بتلميحه. يبقى على جهازه وحده: نشره يكشف بطاقاته لكل اللاعبين.
   const [plan, setPlan] = useState({ k: null, i: [] })
   const planned = isLead && plan.k === turnKey ? plan.i : []
@@ -116,7 +133,7 @@ export function Table({ room, state, players, everyone, me, canHost, manage, onL
         <div className={`board c${state.cards.length}`} style={{ '--cols': cols, '--rows': state.cards.length / cols }}>
           {visibleCards(state, me.role).map((c, i) => (
             <Tile key={`${state.gameId}-${i}`} card={c} index={i} known={isLead || over} drawn={c.r || over} marks={c.r || over ? [] : marksOn(i)}
-              canPick={!c.r && (canGuess || (canClue && c.k === me.team))} marked={!c.r && (planned.includes(i) || myMarks.includes(i))} onMark={canClue ? togglePlan : toggle} />
+              canPick={!c.r && (canGuess || (canClue && c.k === me.team))} marked={!c.r && (planned.includes(i) || myMarks.includes(i))} onMark={(i) => { play((canClue ? planned : myMarks).includes(i) ? 'unpick' : 'pick'); (canClue ? togglePlan : toggle)(i) }} />
           ))}
         </div>
 
