@@ -132,7 +132,7 @@ export function Table({ room, state, players, everyone, me, canHost, manage, onL
       <div className="play">
         <div className={`board c${state.cards.length}`} style={{ '--cols': cols, '--rows': state.cards.length / cols }}>
           {visibleCards(state, me.role).map((c, i) => (
-            <Tile key={`${state.gameId}-${i}`} card={c} index={i} known={isLead || over} drawn={c.r || over} marks={c.r || over ? [] : marksOn(i)}
+            <Tile key={`${state.gameId}-${i}`} card={c} index={i} known={isLead || over} drawn={c.r || over || isLead} marks={c.r || over ? [] : marksOn(i)}
               canPick={!c.r && (canGuess || (canClue && c.k === me.team))} marked={!c.r && (planned.includes(i) || myMarks.includes(i))} onMark={(i) => { play((canClue ? planned : myMarks).includes(i) ? 'unpick' : 'pick'); (canClue ? togglePlan : toggle)(i) }} />
           ))}
         </div>
