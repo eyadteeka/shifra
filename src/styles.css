@@ -1,5 +1,5 @@
-/* النسخة الليبية: لوح خشبي على رمل الصحراء أمام القلعة، وبطاقات من ورق قديم.
-   كل كشف يضع لوحة ملونة بنقش فريقها، والنقش يميّز الفرق لمن لا يفرّق بين الألوان.
+/* النسخة الليبية: لوح خشبي على رمل الصحراء أمام القلعة، وبطاقات على هيئة ورق نقدي.
+   كل بطاقة تحمل كلمتها في إطار واحد الشكل، ولونه ورسم خلفيته يتبعان فريقها بعد الكشف.
    الرسوم في assets مأخوذة من تصميم صاحب المشروع. */
 :root {
   --ink: #2a160b;
@@ -18,12 +18,19 @@
   --petal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' fill='none' stroke='%232a1c00' stroke-width='1.6'%3E%3Ccircle cx='0' cy='0' r='18'/%3E%3Ccircle cx='36' cy='0' r='18'/%3E%3Ccircle cx='0' cy='36' r='18'/%3E%3Ccircle cx='36' cy='36' r='18'/%3E%3Ccircle cx='18' cy='18' r='18'/%3E%3C/svg%3E");
 }
 
-/* --c لون الفريق، --hi أعلى التدرج، --on الكتابة فوقه، --pat نقشه، --bust صورة قائده */
-.t-red, .tile-red { --c: #a3211c; --hi: #c93a2e; --on: #fff; --pat: var(--star); --bust: url('./assets/leader-red.svg'); --medal: url('./assets/medallion-red.webp'); --full: url('./assets/ornament-red.webp'); }
-.t-blue, .tile-blue { --c: #14508f; --hi: #2a72ba; --on: #fff; --pat: var(--diamond); --bust: url('./assets/leader-blue.svg'); --medal: url('./assets/medallion-blue.webp'); --full: url('./assets/ornament-blue.webp'); }
-.t-green, .tile-green { --c: #2f6b22; --hi: #4c8f35; --on: #fff; --pat: var(--hex); --bust: url('./assets/leader-green.svg'); --medal: url('./assets/medallion-green.webp'); --full: url('./assets/ornament-green.webp'); }
+/* --c لون الفريق، --hi أعلى التدرج، --on الكتابة فوقه، --pat نقشه، --bust صورة قائده، --shade خلفيتها */
+.t-red { --c: #a3211c; --hi: #c93a2e; --on: #fff; --pat: var(--star); --bust: url('./assets/leader-red.webp'); --shade: #851e19; }
+.t-blue, .tile-blue { --c: #14508f; --hi: #2a72ba; --on: #fff; --pat: var(--diamond); --bust: url('./assets/leader-blue.webp'); --shade: #143f70; }
+.t-green, .tile-green { --c: #2f6b22; --hi: #4c8f35; --on: #fff; --pat: var(--hex); --bust: url('./assets/leader-green.webp'); --shade: #2f581e; }
 .t-yellow, .tile-yellow { --c: #e0a020; --hi: #f3bd45; --on: #2a1c00; --pat: var(--petal); --bust: none; }
-.tile-neutral { --c: #a67c50; --hi: #b98f60; --on: #24130a; --pat: none; --medal: url('./assets/medallion-neutral.webp'); --full: url('./assets/ornament-neutral.webp'); }
+.tile-red { --c: #ee8228; --hi: #ff9d4a; --on: #2a160b; --pat: var(--star); }
+.tile-neutral { --c: #8f9193; --hi: #b0b2b2; --on: #17191b; --pat: none; }
+/* --art خلفية البطاقة الصغيرة، --plate الإطار الذي يحمل الكلمة، --full البطاقة الكبيرة لحظة الكشف */
+.tile-red { --art: url('./assets/art-red.webp'); --plate: url('./assets/plate-red.svg'); --full: url('./assets/card-red.webp'); }
+.tile-blue { --art: url('./assets/art-blue.webp'); --plate: url('./assets/plate-blue.svg'); --full: url('./assets/card-blue.webp'); }
+.tile-green { --art: url('./assets/art-green.webp'); --plate: url('./assets/plate-green.svg'); --full: url('./assets/card-green.webp'); }
+.tile-yellow { --art: url('./assets/art-yellow.webp'); --plate: url('./assets/plate-yellow.svg'); --full: url('./assets/card-yellow.webp'); }
+.tile-neutral { --art: url('./assets/art-neutral.webp'); --plate: url('./assets/plate-neutral.svg'); --full: url('./assets/card-neutral.webp'); }
 .tile-black { --c: #0f0d0d; --hi: #2b2828; --on: #fff; --pat: none; }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -99,13 +106,13 @@ input, select { min-height: 48px; padding: 0.4rem 0.9rem; border: 0; border-radi
 .looks { position: absolute; z-index: 5; top: calc(100% + 8px); inset-inline-start: 0; width: 262px; padding: 0.7rem; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem; border-radius: 14px; background: #2b1b13; box-shadow: var(--rim), 0 10px 26px rgb(0 0 0 / 0.55); }
 .looks [aria-pressed='true'] .avatar { box-shadow: 0 0 0 4px #ffd98a; }
 
-/* الفرق: صورة القائد المظللة على طرف البطاقة، والأسماء بجانبها */
+/* الفرق: صورة القائد على طرف البطاقة، والأسماء بجانبها */
 .team {
   position: relative; overflow: hidden; padding: 0.7rem 0.8rem 0.8rem; border-radius: 12px; color: var(--on); display: grid; gap: 0.5rem; align-content: start;
-  background: linear-gradient(var(--hi), var(--c)); box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.28), 0 4px 10px rgb(42 22 11 / 0.4);
+  background: linear-gradient(to left, transparent 25%, var(--shade, transparent) 62%), linear-gradient(var(--hi), var(--c)); box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.28), 0 4px 10px rgb(42 22 11 / 0.4);
 }
-.bust { background: var(--bust) center top / cover no-repeat; }
-.team .bust { position: absolute; inset-block: 2px; inset-inline-end: 2px; width: 46%; border-radius: 10px; mask: linear-gradient(to left, transparent, #000 55%); opacity: 0.9; }
+.bust { background: var(--bust) 68% top / cover no-repeat; }
+.team .bust { position: absolute; inset-block: 2px; inset-inline-end: 2px; width: 46%; border-radius: 10px; mask: linear-gradient(to left, transparent, #000 28%); }
 .team > :not(.bust) { position: relative; }
 .team > header { display: flex; justify-content: space-between; align-items: center; min-height: 2rem; }
 .team h2 { font: 400 1.5rem/1 Lalezar, sans-serif; }
@@ -131,7 +138,9 @@ input, select { min-height: 48px; padding: 0.4rem 0.9rem; border: 0; border-radi
 .lobby-grid { display: grid; gap: 1rem; }
 .lobby .teams { display: grid; gap: 0.7rem; grid-template-columns: 1fr 1fr; align-content: start; }
 .lobby .teams.n3 { grid-template-columns: 1fr; }
-.lobby .teams.n3 .team { grid-template-columns: 1fr 1fr; min-height: 142px; }
+/* عمود فارغ على اليسار حتى لا تغطي الأسماء وجه القائد. */
+.lobby .teams.n3 .team { grid-template-columns: 1fr 1fr 96px; min-height: 150px; }
+.lobby .teams.n3 .bust { width: 124px; }
 .lobby .teams.n3 .team > header { grid-column: 1 / -1; }
 .lobby .team { min-height: 250px; }
 .lobby .watchers { grid-column: 1 / -1; }
@@ -158,11 +167,10 @@ fieldset:disabled .seg button[aria-pressed='false'] { opacity: 0.5; }
 .more[open] { padding-bottom: 0.9rem; }
 .more > * + * + *, .roomset > * + * { margin-top: 0.9rem; }
 .more .seg button { font-size: 0.88rem; }
-.more legend, .roomset label { display: block; margin-bottom: 0.4rem; padding: 0; color: var(--gold); font-weight: 500; }
+:is(.more, .sheet) legend, .roomset :is(legend, label) { display: block; margin-bottom: 0.4rem; padding: 0; color: var(--gold); font-weight: 500; }
 .roomset .join input { text-align: start; width: 0; }
 .setup, .setup fieldset { min-width: 0; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
-.table > .side > .more { order: 3; background: var(--panel); border-radius: 14px; box-shadow: var(--rim); }
 .who.pick { border: 0; padding-block: 0.1rem; padding-inline: 0.3rem 0.7rem; min-height: 40px; border-radius: 20px; background: rgb(0 0 0 / 0.28); font-weight: 600; text-align: start; text-shadow: inherit; }
 .full { font-size: 0.85rem; }
 .sheet { margin: auto auto 0; width: min(100%, 440px); max-width: none; padding: 0; border: 0; border-radius: 18px 18px 0 0; background: #2b1b13; color: var(--cream); box-shadow: var(--rim); }
@@ -186,15 +194,15 @@ fieldset:disabled .seg button[aria-pressed='false'] { opacity: 0.5; }
 
 /* الطاولة */
 .table { position: relative; min-height: 100dvh; padding: 0.5rem; display: grid; gap: 0.5rem; align-content: start; }
-.table::before { content: ''; position: absolute; z-index: -1; inset: 0 0 auto; height: 230px; background: url('./assets/castle.svg') center 14px / auto 190px no-repeat; }
+.table::before { content: ''; position: absolute; z-index: -1; inset: 0 0 auto; height: 230px; background: url('./assets/castle.svg') center 14px / auto 190px no-repeat; opacity: 0.14; }
 .table .top .btn { min-height: 40px; padding-inline: 0.8rem; font-size: 0.9rem; }
 
 .scores { display: flex; gap: 6px; }
 .score {
   position: relative; flex: 1; min-width: 0; height: 66px; overflow: hidden; border-radius: 10px; color: var(--on); display: grid; align-content: center; justify-items: start; padding-inline-start: 0.6rem;
-  background: linear-gradient(var(--hi), var(--c)); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.3), 0 3px 8px rgb(42 22 11 / 0.4); line-height: 1; transition: box-shadow 0.3s;
+  background: linear-gradient(to left, transparent 25%, var(--shade, transparent) 62%), linear-gradient(var(--hi), var(--c)); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.3), 0 3px 8px rgb(42 22 11 / 0.4); line-height: 1; transition: box-shadow 0.3s;
 }
-.score .bust { position: absolute; inset-block: 1.5px; inset-inline-end: 1.5px; width: 52px; border-radius: 8px; mask: linear-gradient(to left, transparent, #000 40%); }
+.score .bust { position: absolute; inset-block: 1.5px; inset-inline-end: 1.5px; width: 52px; border-radius: 8px; mask: linear-gradient(to left, transparent, #000 25%); }
 .score span { position: relative; font-size: 0.8rem; font-weight: 600; }
 .score b { position: relative; font: 400 1.9rem/1.05 Lalezar, sans-serif; }
 .score.now { box-shadow: inset 0 0 0 3px #ffd98a, 0 0 14px 2px rgb(255 226 160 / 0.95); }
@@ -218,6 +226,8 @@ fieldset:disabled .seg button[aria-pressed='false'] { opacity: 0.5; }
   background: radial-gradient(#fbe2b8, var(--paper)); color: var(--ink); box-shadow: inset 0 0 0 1px #fff0d2, inset 0 0 0 2.5px #d9a869, 0 2px 0 #3d210e;
 }
 .face::before { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+/* المغلقة: الإطار نفسه بلون رملي واحد للجميع، فلا يدل على شيء */
+.shut .face::before { background: url('./assets/plate-sand.svg') center / 100% 64% no-repeat, url('./assets/art-sand.webp') center / 100% 100%; box-shadow: inset 0 0 0 1px #a9713a; }
 .face:disabled { cursor: default; }
 .face b { position: relative; font-weight: 700; font-size: clamp(0.78rem, 3.4vw, 1.2rem); line-height: 1.35; white-space: nowrap; }
 .tile.long .face b { font-size: clamp(0.64rem, 2.8vw, 1.05rem); }
@@ -226,11 +236,15 @@ fieldset:disabled .seg button[aria-pressed='false'] { opacity: 0.5; }
 .c36 .face b { font-size: clamp(0.65rem, 3.25vw, 1.2rem); }
 .c36 .mid .face b { font-size: clamp(0.57rem, 2.85vw, 1.2rem); }
 .c36 .long .face b { font-size: clamp(0.49rem, 2.45vw, 1.05rem); }
-.shut .face:not(:disabled):hover { background: #ffedcb; }
-.marked .face { box-shadow: inset 0 0 0 3px var(--c, var(--ink)), 0 2px 0 #3d210e; }
+.shut .face:not(:disabled):hover::before { filter: brightness(1.05); }
+.marked .face, .marked .face::before { box-shadow: inset 0 0 0 3px var(--c, var(--ink)), 0 2px 0 #3d210e; }
 .shut.marked { --c: #2a160b; }
+/* بطاقات فريق القائد التي يقصدها بتلميحه */
+.known.marked .face { box-shadow: inset 0 0 0 3px #fff, 0 0 0 2px var(--ink); }
+.known.marked .face::before { box-shadow: none; }
+.known.marked .face::after { content: '✓'; position: absolute; top: 2px; inset-inline-start: 2px; width: 1.05rem; height: 1.05rem; border-radius: 50%; background: #fff; color: #17191b; font: 700 0.72rem/1.05rem sans-serif; text-align: center; }
 
-/* مفتاح القائد: لون كامل بلا نقش. المكشوفة: نقش، والكلمة على شريط. */
+/* مفتاح القائد: لون كامل بلا نقش. المكشوفة: ورقة فريقها كاملة. */
 .known .face, .open .face { background: linear-gradient(var(--hi), var(--c)); color: var(--on); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35), 0 2px 0 #3d210e; }
 .open .face { box-shadow: inset 0 0 0 1.5px var(--gold); animation: turn 0.55s both cubic-bezier(0.2, 0.9, 0.3, 1.2); }
 .open .face::before { background: var(--pat) center; opacity: 0.45; }
@@ -240,18 +254,22 @@ fieldset:disabled .seg button[aria-pressed='false'] { opacity: 0.5; }
 .tile-black .face b { background: rgb(0 0 0 / 0.72); border-radius: 4px; padding: 0 0.3em; margin-bottom: 3px; }
 .tile-black.open .face { box-shadow: inset 0 0 0 2px #d8432f; }
 .table:not(.over):has(.known) .open .face { filter: brightness(0.6) saturate(0.7); }
-.over .known .face { opacity: 0.8; animation: turn 0.5s calc(var(--i) * 25ms) both; }
+.over .known .face { animation: turn 0.5s calc(var(--i) * 25ms) both; }
 
-/* المكشوفة: وسط الزخرفة بلون الفريق، والكلمة على شريط تحته */
-.drawn .face { place-items: end center; }
-.drawn .face::before { background: var(--medal) center / cover; opacity: 1; }
+/* المكشوفة: ورقة الفريق، والكلمة بيضاء داخل الإطار */
+.drawn .face::before { background: var(--plate) center / 100% 64% no-repeat, var(--art) center / 100% 100%; opacity: 1; }
 .open .face::before { box-shadow: inset 0 0 0 1.5px var(--gold); }
 .tile-black.open .face::before { box-shadow: inset 0 0 0 2px #d8432f; }
-.drawn .face b { margin-bottom: 3px; padding: 0 0.3em; border-radius: 4px; background: var(--c); font-weight: 600; }
+.drawn .face b { padding: 0; background: none; color: #fff; }
 
 .spotlight { position: fixed; inset: 0; z-index: 8; display: grid; place-items: center; pointer-events: none; }
 .flip { width: min(88vw, 460px); padding: 0 0 0.7rem; border-radius: 14px; overflow: hidden; display: grid; justify-items: center; color: var(--on); background: linear-gradient(var(--hi), var(--c)); box-shadow: 0 0 0 4px var(--gold), 0 18px 50px rgb(0 0 0 / 0.6); animation: spot 1.7s both; }
 .flip i { width: 100%; aspect-ratio: 16 / 9; margin-bottom: 0.4rem; background: var(--full, var(--pat)) center / cover; }
+/* الكلمة فوق إطار البطاقة الكبيرة؛ السوداء تبقى صورتها فوق كلمتها */
+.flip:not(.tile-black) { padding-bottom: 0.5rem; }
+.flip:not(.tile-black) :is(i, b) { grid-area: 1 / 1; }
+.flip:not(.tile-black) i { aspect-ratio: 4 / 3; }
+.flip:not(.tile-black) b { place-self: center; color: #fff; }
 .flip b { font: 400 2.3rem/1.2 Lalezar, sans-serif; }
 .flip span { font-weight: 600; }
 .flip.tile-black { --full: url('./assets/assassin.svg'); box-shadow: 0 0 0 4px #d8432f, 0 18px 50px rgb(0 0 0 / 0.7); }
@@ -269,7 +287,8 @@ fieldset:disabled .seg button[aria-pressed='false'] { opacity: 0.5; }
 .clueform .error { grid-column: 1 / -1; min-height: 0; }
 .clue { display: flex; align-items: center; gap: 0.5rem; }
 .clue strong, .clue > b { font: 400 1.6rem/1 Lalezar, sans-serif; background: var(--paper); color: var(--ink); border-radius: 8px; padding: 0.45rem 0.9rem 0.3rem; }
-.again { display: flex; gap: 0.6rem; }
+.again { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; }
+.again .note { flex: 1 0 100%; text-align: center; }
 
 .side { display: grid; gap: 0.7rem; align-content: start; min-width: 0; }
 .side .teams { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -305,7 +324,6 @@ fieldset:disabled .seg button[aria-pressed='false'] { opacity: 0.5; }
   .table .top .brand small { font-size: 0.85rem; }
   .table .top .btn { grid-area: code; align-self: start; justify-self: end; }
   .table .top .btn:nth-of-type(1) { justify-self: start; }
-  .table .top .btn:nth-last-of-type(2):not(:nth-of-type(1)) { align-self: center; }
   .scores { display: none; }
   .play, .side { display: contents; }
   .status { grid-area: status; flex-direction: column; min-height: 130px; }
@@ -319,7 +337,6 @@ fieldset:disabled .seg button[aria-pressed='false'] { opacity: 0.5; }
   .side .team .bust { width: 38%; }
   .side .team > header { grid-column: 1 / -1; }
   .watchers { grid-area: watch; align-self: start; }
-  .table > .side > .more { grid-area: watch; align-self: end; max-height: 100%; overflow: auto; }
   .sheet { margin: auto; border-radius: 18px; }
   .log { grid-area: log; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
   .board { grid-area: board; gap: 7px; padding: 10px; grid-auto-rows: auto; grid-template-rows: repeat(var(--rows), minmax(0, 1fr)); }

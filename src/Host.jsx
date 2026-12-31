@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { admit, entry, isFull, kick, pardon, placePlayer, setHost, setLocked, setPass } from './access.js'
-import { TEAMS } from './teams.js'
+import { toLobby } from './game.js'
+import { TEAMS, missingText } from './teams.js'
 import { Avatar, avatarOf } from './Avatar.jsx'
+import { play, setSoundOn, soundOn } from './sound.js'
 
 /** ما يفعله المشرف بلاعب: نقله، أو تسليمه الإشراف، أو إخراجه. */
 export function PlayerDialog({ player, room, state, players, onClose }) {
@@ -29,6 +31,37 @@ export function PlayerDialog({ player, room, state, players, onClose }) {
         })}
         {player.online && player.id !== state.host && <button className="btn" onClick={() => run((s) => setHost(s, player.id))}>سلّمه الإشراف</button>}
         {player.id !== state.host && <button className="btn danger" onClick={() => run((s) => kick(s, player))}>أخرجه من الغرفة</button>}
+        <button className="btn quiet" onClick={onClose}>إغلاق</button>
+      </div>
+    </dialog>
+  )
+}
+
+/** زر الضبط وقت المباراة: كل ما يوقف اللعبة أو يخرج منها هنا، بعيدًا عن لمسة خاطئة. */
+export function MatchMenu({ room, state, everyone, canHost, missing, onLeave, onRestart, onClose }) {
+  const ref = useRef(null)
+  useEffect(() => { ref.current.showModal() }, [])
+  const [sound, setSound] = useState(soundOn)
+  const over = state.phase === 'over'
+  const ask = (question, act) => { if (over || confirm(question)) { act(); onClose() } }
+
+  return (
+    <dialog ref={ref} className="sheet" aria-label="الضبط" onClose={onClose} onClick={(e) => e.target === ref.current && onClose()}>
+      <div>
+        <header><h2>الضبط</h2></header>
+        <fieldset>
+          <legend>الصوت على هاتفك</legend>
+          <div className="seg">
+            {[[true, 'مسموع'], [false, 'مكتوم']].map(([v, label]) => (
+              <button key={label} type="button" aria-pressed={sound === v} onClick={() => { setSoundOn(v); setSound(v); play('pick') }}>{label}</button>
+            ))}
+          </div>
+        </fieldset>
+        {canHost && <RoomSettings room={room} state={state} everyone={everyone} />}
+        {canHost && <button className="btn" disabled={missing.length > 0} onClick={() => ask('تبدأ لعبة جديدة بالفرق نفسها وتنتهي هذه؟', onRestart)}>أعد اللعبة</button>}
+        {canHost && missing.length > 0 && <p className="note">للإعادة ينقص {missingText(missing)}.</p>}
+        {canHost && <button className="btn" onClick={() => ask('ترجعون إلى اختيار الفرق وتنتهي هذه اللعبة؟', () => room.dispatch(toLobby))}>غيّر الفرق</button>}
+        <button className="btn danger" onClick={onLeave}>اخرج من الغرفة</button>
         <button className="btn quiet" onClick={onClose}>إغلاق</button>
       </div>
     </dialog>
