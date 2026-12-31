@@ -48,6 +48,12 @@ export function placePlayer(state, id, team, role, players) {
   return assignSeats(state, seats)
 }
 
+/** ما ينقص كل فريق ليبدأ اللعب: قائد متصل ولاعب متصل على الأقل. */
+export function missingRoles(players, teams) {
+  const has = (team, role) => players.some((p) => p.online && p.team === team && p.role === role)
+  return Array.from({ length: teams }, (_, team) => ({ team, lead: !has(team, 'lead'), guess: !has(team, 'guess') })).filter((m) => m.lead || m.guess)
+}
+
 /** هل اكتمل الفريق؟ غير المتصل لا يحجز مكانًا. */
 export const isFull = (state, players, team) => {
   const cap = state.settings.cap

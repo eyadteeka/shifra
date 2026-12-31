@@ -288,7 +288,8 @@ fieldset:disabled .seg button[aria-pressed='false'] { opacity: 0.5; }
 .clueform .error { grid-column: 1 / -1; min-height: 0; }
 .clue { display: flex; align-items: center; gap: 0.5rem; }
 .clue strong, .clue > b { font: 400 1.6rem/1 Lalezar, sans-serif; background: var(--paper); color: var(--ink); border-radius: 8px; padding: 0.45rem 0.9rem 0.3rem; }
-.again { display: flex; gap: 0.6rem; }
+.again { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; }
+.again .note { flex: 1 0 100%; text-align: center; }
 
 .side { display: grid; gap: 0.7rem; align-content: start; min-width: 0; }
 .side .teams { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }

@@ -17,6 +17,17 @@ export function write(store, key, value) {
   }
 }
 
+// ما يخص لاعبًا في غرفة: مقعده وهل رأى المفتاح. يُحفظ في الهاتف لا في التبويب، فيبقى بعد إغلاق الصفحة.
+const SEATS = 'shifra:seats'
+const seatKey = (code, id) => `${code}:${id}`
+export const readSeat = (code, id, store = localStorage) => read(store, SEATS, {})[seatKey(code, id)] ?? {}
+export function saveSeat(code, id, patch, store = localStorage) {
+  const key = seatKey(code, id)
+  const { [key]: old, ...rest } = read(store, SEATS, {})
+  // تبقى آخر عشرين غرفة فقط.
+  write(store, SEATS, Object.fromEntries([...Object.entries(rest), [key, { ...old, ...patch }]].slice(-20)))
+}
+
 // القفل يبقى ما بقي التبويب مفتوحًا، فلا يأخذ تبويبان الهوية نفسها.
 const claim = (id) =>
   new Promise((done) => {
