@@ -1,70 +1,79 @@
-import { useEffect, useRef, useState } from 'react'
-import { admit, entry, isFull, kick, pardon, placePlayer, setHost, setLocked, setPass } from './access.js'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { admit, isFull, kick, knocking, pardon, placePlayer, setHost, setLocked, setPass } from './access.js'
 import { toLobby } from './game.js'
 import { TEAMS, missingText } from './teams.js'
 import { Avatar, avatarOf } from './Avatar.jsx'
 import { play, setSoundOn, soundOn } from './sound.js'
+import { useShare } from './Share.jsx'
 
-/** ما يفعله المشرف بلاعب: نقله، أو تسليمه الإشراف، أو إخراجه. */
-export function PlayerDialog({ player, room, state, players, onClose }) {
+/** نافذة تصعد من أسفل الهاتف. الإغلاق فوق وثابت، بعيدًا عن الأزرار الخطرة، ويرجع التركيز إلى الزر الذي فتحها. */
+export function Sheet({ label, icon, className = '', onClose, children }) {
   const ref = useRef(null)
-  useEffect(() => { ref.current.showModal() }, [])
-  const run = (change) => { room.dispatch(change); onClose() }
-  const teams = Array.from({ length: state.settings.teams }, (_, t) => t)
-
+  useLayoutEffect(() => {
+    const dialog = ref.current
+    dialog.showModal()
+    return () => dialog.close()
+  }, [])
   return (
-    <dialog ref={ref} className="sheet" aria-label={player.name} onClose={onClose} onClick={(e) => e.target === ref.current && onClose()}>
+    <dialog ref={ref} className={`sheet ${className}`} aria-label={label} onClose={onClose} onClick={(e) => e.target === ref.current && onClose()}>
       <div>
-        <header><Avatar look={avatarOf(player)} /><h2>{player.name}</h2></header>
-        {state.phase === 'lobby' && teams.map((t) => {
-          const here = player.team === t
-          const full = !here && isFull(state, players, t)
-          return (
-            <div key={t} className={`move t-${TEAMS[t].key}`}>
-              <b>{TEAMS[t].name}{full && <small> مكتمل</small>}</b>
-              {[['lead', 'قائد'], ['guess', 'لاعب']].map(([role, label]) => (
-                <button key={role} className="btn small" aria-pressed={here && player.role === role} disabled={full || (here && player.role === role)}
-                  onClick={() => run((s) => placePlayer(s, player.id, t, role, players))}>{label}</button>
-              ))}
-            </div>
-          )
-        })}
-        {player.online && player.id !== state.host && <button className="btn" onClick={() => run((s) => setHost(s, player.id))}>سلّمه الإشراف</button>}
-        {player.id !== state.host && <button className="btn danger" onClick={() => run((s) => kick(s, player))}>أخرجه من الغرفة</button>}
-        <button className="btn quiet" onClick={onClose}>إغلاق</button>
+        <header>{icon}<h2>{label}</h2><button type="button" className="btn quiet x" aria-label="إغلاق" onClick={onClose}>✕</button></header>
+        {children}
       </div>
     </dialog>
   )
 }
 
+/** ما يفعله المشرف بلاعب: نقله، أو تسليمه الإشراف، أو إخراجه. */
+export function PlayerDialog({ player, room, state, players, onClose }) {
+  const run = (change) => { room.dispatch(change); onClose() }
+  const teams = Array.from({ length: state.settings.teams }, (_, t) => t)
+
+  return (
+    <Sheet label={player.name} icon={<Avatar look={avatarOf(player)} />} onClose={onClose}>
+      {state.phase === 'lobby' && teams.map((t) => {
+        const here = player.team === t
+        const full = !here && isFull(state, players, t)
+        return (
+          <div key={t} className={`move t-${TEAMS[t].key}`}>
+            <b>{TEAMS[t].name}{full && <small> مكتمل</small>}</b>
+            {[['lead', 'قائد'], ['guess', 'لاعب']].map(([role, label]) => (
+              <button key={role} className="btn small" aria-pressed={here && player.role === role} disabled={full || (here && player.role === role)}
+                onClick={() => run((s) => placePlayer(s, player.id, t, role, players))}>{label}</button>
+            ))}
+          </div>
+        )
+      })}
+      {player.online && player.id !== state.host && <button className="btn" onClick={() => run((s) => setHost(s, player.id))}>سلّمه الإشراف</button>}
+      {player.id !== state.host && <button className="btn danger" onClick={() => run((s) => kick(s, player))}>أخرجه من الغرفة</button>}
+    </Sheet>
+  )
+}
+
 /** زر الضبط وقت المباراة: كل ما يوقف اللعبة أو يخرج منها هنا، بعيدًا عن لمسة خاطئة. */
 export function MatchMenu({ room, state, everyone, canHost, missing, onLeave, onRestart, onClose }) {
-  const ref = useRef(null)
-  useEffect(() => { ref.current.showModal() }, [])
+  const [copied, share] = useShare()
   const [sound, setSound] = useState(soundOn)
   const over = state.phase === 'over'
   const ask = (question, act) => { if (over || confirm(question)) { act(); onClose() } }
 
   return (
-    <dialog ref={ref} className="sheet" aria-label="الضبط" onClose={onClose} onClick={(e) => e.target === ref.current && onClose()}>
-      <div>
-        <header><h2>الضبط</h2></header>
-        <fieldset>
-          <legend>الصوت على هاتفك</legend>
-          <div className="seg">
-            {[[true, 'مسموع'], [false, 'مكتوم']].map(([v, label]) => (
-              <button key={label} type="button" aria-pressed={sound === v} onClick={() => { setSoundOn(v); setSound(v); play('pick') }}>{label}</button>
-            ))}
-          </div>
-        </fieldset>
-        {canHost && <RoomSettings room={room} state={state} everyone={everyone} />}
-        {canHost && <button className="btn" disabled={missing.length > 0} onClick={() => ask('تبدأ لعبة جديدة بالفرق نفسها وتنتهي هذه؟', onRestart)}>أعد اللعبة</button>}
-        {canHost && missing.length > 0 && <p className="note">للإعادة ينقص {missingText(missing)}.</p>}
-        {canHost && <button className="btn" onClick={() => ask('ترجعون إلى اختيار الفرق وتنتهي هذه اللعبة؟', () => room.dispatch(toLobby))}>غيّر الفرق</button>}
-        <button className="btn danger" onClick={onLeave}>اخرج من الغرفة</button>
-        <button className="btn quiet" onClick={onClose}>إغلاق</button>
-      </div>
-    </dialog>
+    <Sheet label="الضبط" onClose={onClose}>
+      <p className="row"><span>ادعُ صديقًا <bdi className="code">{room.code}</bdi></span><button type="button" className="btn" onClick={share}>{copied ? 'نُسخ الرابط' : 'شارك الرابط'}</button></p>
+      <fieldset>
+        <legend>الصوت على هاتفك</legend>
+        <div className="seg">
+          {[[true, 'مسموع'], [false, 'مكتوم']].map(([v, label]) => (
+            <button key={label} type="button" aria-pressed={sound === v} onClick={() => { setSoundOn(v); setSound(v); play('pick') }}>{label}</button>
+          ))}
+        </div>
+      </fieldset>
+      {canHost && <RoomSettings room={room} state={state} everyone={everyone} />}
+      {canHost && <button className="btn" disabled={missing.length > 0} onClick={() => ask('تبدأ لعبة جديدة بالفرق نفسها وتنتهي هذه؟', onRestart)}>أعد اللعبة</button>}
+      {canHost && missing.length > 0 && <p className="note">للإعادة ينقص {missingText(missing)}.</p>}
+      {canHost && <button className="btn" onClick={() => ask('ترجعون إلى اختيار الفرق وتنتهي هذه اللعبة؟', () => room.dispatch(toLobby))}>غيّر الفرق</button>}
+      <button className="btn danger apart" onClick={onLeave}>اخرج من الغرفة</button>
+    </Sheet>
   )
 }
 
@@ -72,7 +81,6 @@ export function MatchMenu({ room, state, everyone, canHost, missing, onLeave, on
 export function RoomSettings({ room, state, everyone }) {
   const [draft, setDraft] = useState(state.pass ?? '')
   useEffect(() => setDraft(state.pass ?? ''), [state.pass])
-  const knocking = everyone.filter((p) => p.online && entry(state, p) === 'locked')
   const banned = state.banned ?? []
   const saved = draft.trim() === (state.pass ?? '')
 
@@ -86,7 +94,7 @@ export function RoomSettings({ room, state, everyone }) {
           ))}
         </div>
       </fieldset>
-      {knocking.map((p) => (
+      {knocking(state, everyone).map((p) => (
         <p key={p.id} className="row"><span>{p.name} ينتظر الدخول</span><button type="button" className="btn small" onClick={() => room.dispatch((s) => admit(s, p.id))}>أدخله</button></p>
       ))}
       <form onSubmit={(e) => { e.preventDefault(); room.dispatch((s) => setPass(s, draft, everyone)) }}>

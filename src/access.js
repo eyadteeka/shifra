@@ -68,3 +68,6 @@ export function isExtra(state, players, me) {
   const order = [...mates.filter((p) => p.role === 'lead'), ...mates.filter((p) => p.role !== 'lead')]
   return order.findIndex((p) => p.id === me.id) >= cap
 }
+
+/** من يقف عند باب غرفة مقفلة وينتظر المشرف. */
+export const knocking = (state, players) => players.filter((p) => p.online && entry(state, p) === 'locked')

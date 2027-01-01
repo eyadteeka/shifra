@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { CAPS, LAYOUTS, TEAM_CHOICES, TIMERS, randomSeats, startGame } from './game.js'
-import { assignSeats, missingRoles } from './access.js'
-import { RoomSettings } from './Host.jsx'
+import { assignSeats, knocking, missingRoles } from './access.js'
+import { RoomSettings, Sheet } from './Host.jsx'
+import { useWide } from './screen.js'
 import { TEAMS, missingText } from './teams.js'
 import { read, write } from './identity.js'
 import { TeamPanel, Name } from './Roster.jsx'
@@ -23,6 +25,8 @@ export function begin(room) {
 
 export function Lobby({ room, state, players, everyone, me, canHost, ready, manage, onLeave }) {
   const [copied, share] = useShare()
+  const [qr, setQr] = useState(false)
+  const wide = useWide()
   const { teams, timer, start = null, cap = 0, free = true } = state.settings
   const layout = LAYOUTS[teams]
   const list = Array.from({ length: teams }, (_, i) => i)
@@ -33,30 +37,38 @@ export function Lobby({ room, state, players, everyone, me, canHost, ready, mana
   const mix = () =>
     room.dispatch((s) => assignSeats(s, randomSeats(online.map((p) => p.id), teams, cap)))
 
+  const rules = [COUNT[teams], timer ? `${timer} ثانية للدور` : 'بلا وقت للدور', start != null && `يبدأ ${TEAMS[start].name}`, cap > 0 && `${cap} في الفريق كحد أقصى`].filter(Boolean).join('، ')
+
   return (
     <main className="lobby">
       <header className="top">
+        <AvatarPicker value={avatarOf(me)} onPick={(avatar) => { write(localStorage, 'shifra:avatar', avatar); room.updateMe({ avatar }) }} />
         <Brand />
         <button className="btn quiet" onClick={onLeave}>اخرج</button>
       </header>
 
-      <div className="lobby-grid">
-        <section className="setup">
-          <div className="invite">
-            <Qr />
-            <div>
-              <p>رمز الغرفة</p>
-              <bdi className="code big">{room.code}</bdi>
-              <button className="btn" onClick={share}>{copied ? 'نُسخ الرابط' : 'شارك الرابط'}</button>
-            </div>
-          </div>
+      <section className="invite">
+        {wide && <Qr />}
+        <p>رمز الغرفة<bdi className="code big">{room.code}</bdi></p>
+        {!wide && <button className="btn" onClick={() => setQr(true)}>QR</button>}
+        <button className="btn" onClick={share}>{copied ? 'نُسخ الرابط' : 'شارك الرابط'}</button>
+      </section>
 
-          <div className="whoami">
-            <AvatarPicker value={avatarOf(me)} onPick={(avatar) => { write(localStorage, 'shifra:avatar', avatar); room.updateMe({ avatar }) }} />
-            <p><b>{me.name}</b><br />المس صورتك لتغييرها</p>
-          </div>
+      <div className={`teams n${teams}`}>
+        {list.map((t) => <TeamPanel key={t} team={t} state={state} players={players} me={me} room={room} canHost={canHost} manage={manage} />)}
+        {waiting.length > 0 && (
+          <section className="watchers">
+            <h3>لم يختاروا فريقًا</h3>
+            <ul>{waiting.map((p) => <Name key={p.id} p={p} me={me} host={state.host} manage={manage} />)}</ul>
+          </section>
+        )}
+      </div>
 
-          <fieldset disabled={!canHost}>
+      {/* من لا يملك تغيير الإعدادات يقرؤها سطرًا، ولا يرى أزرارًا لا تعمل. */}
+      {canHost ? (
+        <details className="more" onToggle={(e) => e.currentTarget.open && e.currentTarget.scrollIntoView({ behavior: 'smooth' })}>
+          <summary><span>الإعدادات<small>{rules}</small></span>{knocking(state, everyone).length > 0 && <span className="badge">{knocking(state, everyone).length} ينتظر الدخول</span>}</summary>
+          <fieldset>
             <legend>عدد الفرق</legend>
             <div className="seg">
               {TEAM_CHOICES.map((n) => (
@@ -66,7 +78,7 @@ export function Lobby({ room, state, players, everyone, me, canHost, ready, mana
             <p className="deck">{layout.cards} بطاقة، منها {BLACKS[layout.black]}</p>
           </fieldset>
 
-          <fieldset disabled={!canHost}>
+          <fieldset>
             <legend>وقت كل دور</legend>
             <div className="seg">
               {TIMERS.map((t) => (
@@ -74,58 +86,48 @@ export function Lobby({ room, state, players, everyone, me, canHost, ready, mana
               ))}
             </div>
           </fieldset>
+          <fieldset>
+            <legend>من يبدأ</legend>
+            <div className="seg">
+              {[null, ...list].map((t) => (
+                <button key={t ?? 'any'} type="button" aria-pressed={start === t} onClick={() => set({ start: t })}>{t == null ? 'عشوائي' : TEAMS[t].name}</button>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>أقصى عدد للفريق مع قائده</legend>
+            <div className="seg">
+              {CAPS.map((n) => (
+                <button key={n} type="button" aria-pressed={cap === n} onClick={() => set({ cap: n })}>{n || 'بلا حد'}</button>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>من يختار الفرق</legend>
+            <div className="seg">
+              {[[true, 'كل لاعب لنفسه'], [false, 'المشرف فقط']].map(([v, label]) => (
+                <button key={label} type="button" aria-pressed={free === v} onClick={() => set({ free: v })}>{label}</button>
+              ))}
+            </div>
+          </fieldset>
+          <RoomSettings room={room} state={state} everyone={everyone} />
+          <p className="note">المس اسم أي لاعب لتنقله أو تخرجه.</p>
+        </details>
+      ) : <p className="rules">{rules}. {layout.cards} بطاقة، منها {BLACKS[layout.black]}.</p>}
 
-          <details className="more">
-            <summary>إعدادات أكثر</summary>
-            <fieldset disabled={!canHost}>
-              <legend>من يبدأ</legend>
-              <div className="seg">
-                {[null, ...list].map((t) => (
-                  <button key={t ?? 'any'} type="button" aria-pressed={start === t} onClick={() => set({ start: t })}>{t == null ? 'عشوائي' : TEAMS[t].name}</button>
-                ))}
-              </div>
-            </fieldset>
-            <fieldset disabled={!canHost}>
-              <legend>أقصى عدد للفريق مع قائده</legend>
-              <div className="seg">
-                {CAPS.map((n) => (
-                  <button key={n} type="button" aria-pressed={cap === n} onClick={() => set({ cap: n })}>{n || 'بلا حد'}</button>
-                ))}
-              </div>
-            </fieldset>
-            <fieldset disabled={!canHost}>
-              <legend>من يختار الفرق</legend>
-              <div className="seg">
-                {[[true, 'كل لاعب لنفسه'], [false, 'المشرف فقط']].map(([v, label]) => (
-                  <button key={label} type="button" aria-pressed={free === v} onClick={() => set({ free: v })}>{label}</button>
-                ))}
-              </div>
-            </fieldset>
-            {canHost && <RoomSettings room={room} state={state} everyone={everyone} />}
-          </details>
+      <footer className="start">
+        {canHost ? (
+          <>
+            {missing.length > 0 && <p className="note">ينقص {missingText(missing)}.</p>}
+            <button className="btn main" disabled={!ready || missing.length > 0} onClick={() => begin(room)}>ابدأ اللعبة</button>
+            <button className="btn" onClick={mix}>وزّع عشوائيًا</button>
+          </>
+        ) : (
+          <p className="note">{me.team != null ? 'أنت جاهز. المشرف يبدأ اللعبة.' : free ? 'اختر فريقك، والمشرف يبدأ اللعبة.' : 'المشرف يوزّع الفرق ويبدأ اللعبة.'}</p>
+        )}
+      </footer>
 
-          {canHost ? (
-            <>
-              <button className="btn main" disabled={!ready || missing.length > 0} onClick={() => begin(room)}>ابدأ اللعبة</button>
-              {missing.length > 0 && <p className="note">لتبدأ اللعبة ينقص {missingText(missing)}.</p>}
-              <button className="btn" onClick={mix}>وزّع اللاعبين عشوائيًا</button>
-              <p className="note">المس اسم أي لاعب لتنقله أو تخرجه.</p>
-            </>
-          ) : (
-            <p className="note">{free ? 'اختر فريقك، والمشرف يبدأ اللعبة.' : 'المشرف يوزّع الفرق ويبدأ اللعبة.'}</p>
-          )}
-        </section>
-
-        <div className={`teams n${teams}`}>
-          {list.map((t) => <TeamPanel key={t} team={t} state={state} players={players} me={me} room={room} canHost={canHost} manage={manage} />)}
-          {waiting.length > 0 && (
-            <section className="watchers">
-              <h3>لم يختاروا فريقًا</h3>
-              <ul>{waiting.map((p) => <Name key={p.id} p={p} me={me} host={state.host} manage={manage} />)}</ul>
-            </section>
-          )}
-        </div>
-      </div>
+      {qr && <Sheet label="رمز QR" className="scan" onClose={() => setQr(false)}><Qr /><bdi className="code big">{room.code}</bdi></Sheet>}
     </main>
   )
 }
