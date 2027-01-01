@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { WORDS } from './words.js'
 import {
-  BLACK, LAYOUTS, NEUTRAL, TEAM_CHOICES, UNLIMITED, activeTeams, clueProblem, deal, endTurn, giveClue,
+  BLACK, LAYOUTS, NEUTRAL, TEAM_CHOICES, UNLIMITED, activeTeams, clueProblem, deal, endTurn, giveClue, hitOtherTeam,
   lobbyState, mayAct, normalize, randomSeats, remaining, reveal, startGame, visibleCards,
 } from './game.js'
 
@@ -156,6 +156,29 @@ describe('الصلاحيات', () => {
     const over = pick(clue(s), 1)
     expect(over.phase).toBe('over')
     expect(visibleCards(over, 'guess').map((c) => c.k)).toEqual([0, 1, 2, BLACK, BLACK])
+  })
+})
+
+describe('لقطة الضحكة', () => {
+  const laughs = (teams, kinds, index) => {
+    const s = clue(game(teams, kinds))
+    return hitOtherTeam(s, pick(s, index))
+  }
+  it('تظهر فقط عند كشف بطاقة فريق آخر', () => {
+    const two = [0, 0, 1, 1, NEUTRAL, BLACK]
+    expect(two.map((_, i) => laughs(2, two, i))).toEqual([false, false, true, true, false, false])
+    const four = [0, 0, 1, 1, 2, 2, 3, 3, NEUTRAL, BLACK]
+    expect(four.map((_, i) => laughs(4, four, i))).toEqual([false, false, true, true, true, true, true, true, false, false])
+  })
+  it('تظهر ولو فاز الفريق الآخر بتلك البطاقة', () => {
+    expect(laughs(2, [0, 1], 1)).toBe(true)
+  })
+  it('لا تتكرر مع أحداث لاحقة ولا لعبة جديدة', () => {
+    const s = clue(game(2, [0, 1, 1]))
+    const hit = pick(s, 1)
+    expect(hitOtherTeam(hit, hit)).toBe(false)
+    expect(hitOtherTeam(hit, clue(hit))).toBe(false)
+    expect(hitOtherTeam({ ...s, gameId: 'قديمة' }, hit)).toBe(false)
   })
 })
 

@@ -1,5 +1,5 @@
 // مؤثرات قصيرة تُولَّد في المتصفح بلا ملفات صوت، وبلا موسيقى.
-import { BLACK } from './game.js'
+import { BLACK, isOtherTeam } from './game.js'
 import { read, write } from './identity.js'
 
 function noise(ctx, out, t, { dur, from, to = from, q = 1, gain, type = 'bandpass' }) {
@@ -116,6 +116,19 @@ export function play(name, delay = 0) {
   SOUNDS[name](ctx, out, ctx.currentTime + 0.01 + delay)
 }
 
+/** ملف صوت جاهز، يمر من المخرج نفسه ويحترم زر الصوت. */
+export const decode = (bytes) => ctx?.decodeAudioData(bytes).catch(() => null) ?? null
+export function playBuffer(buffer) {
+  if (!buffer || !on || ctx?.state !== 'running') return null
+  const src = new AudioBufferSourceNode(ctx, { buffer })
+  src.connect(out)
+  src.start()
+  return src
+}
+
+/** الضحكة بعد كم ثانية من كشف بطاقة فريق آخر. */
+export const LAUGH_AT = 0.8
+
 /** ما يسمعه هذا اللاعب لما استجد في السجل: [الصوت، بعد كم ثانية]. */
 export function cuesFor(entries, { ended, winner, myTeam }) {
   const cues = []
@@ -125,6 +138,7 @@ export function cuesFor(entries, { ended, winner, myTeam }) {
     if (e.t === 'reveal') cues.push(['flip', 0], [e.k === BLACK ? 'black' : e.k === e.team ? 'right' : 'wrong', 0.28])
     if (e.t === 'out' && e.team === myTeam && !ended) cues.push(['lose', 1.2])
   }
-  if (ended) cues.push([myTeam == null || myTeam === winner ? 'win' : 'lose', 1.2])
+  // إن انتهت اللعبة ببطاقة فريق آخر فصوت النهاية ينتظر الضحكة.
+  if (ended) cues.push([myTeam == null || myTeam === winner ? 'win' : 'lose', isOtherTeam(entries.at(-1)) ? LAUGH_AT + 2 : 1.2])
   return cues
 }

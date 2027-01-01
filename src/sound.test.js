@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BLACK, NEUTRAL } from './game.js'
-import { SOUNDS, cuesFor } from './sound.js'
+import { LAUGH_AT, SOUNDS, cuesFor } from './sound.js'
 
 const names = (entries, more) => cuesFor(entries, { ended: false, winner: null, myTeam: 0, ...more }).map(([n]) => n)
 const card = (k, team = 0) => ({ t: 'reveal', team, k, w: 'x' })
@@ -23,6 +23,11 @@ describe('الأصوات', () => {
     expect(names(out, end)).toEqual(['flip', 'black', 'lose'])
     expect(names(out, { ...end, myTeam: 1 })).toEqual(['flip', 'black', 'win'])
     expect(names(out, { ...end, myTeam: null })).toEqual(['flip', 'black', 'win'])
+  })
+  it('صوت النهاية ينتظر الضحكة إن حسمتها بطاقة فريق آخر', () => {
+    const at = (entries) => cuesFor(entries, { ended: true, winner: 1, myTeam: 1 }).at(-1)
+    expect(at([card(1)])).toEqual(['win', LAUGH_AT + 2])
+    expect(at([card(1, 1)])).toEqual(['win', 1.2])
   })
   it('أحداث كثيرة بعد انقطاع لا تُسمع كلها، ولكل اسم صوته', () => {
     const many = names([card(0), card(0), card(0), card(0), { t: 'pass', team: 0 }])

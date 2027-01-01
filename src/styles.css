@@ -350,6 +350,10 @@ fieldset:disabled .seg button[aria-pressed='false'] { opacity: 0.5; }
   .marks .avatar { width: 26px; }
 }
 
+/* لقطة الضحكة: تطل من أسفل الشاشة فوق كل شيء ولا تمنع اللمس. */
+.laugh { position: fixed; z-index: 8; inset: auto 0 0; margin-inline: auto; width: min(68vw, 46dvh, 400px); pointer-events: none; animation: peek 0.16s both ease-out; }
+@keyframes peek { from { transform: translateY(35%); opacity: 0; } }
+
 @keyframes turn { from { transform: perspective(500px) rotateY(-90deg); } }
 @keyframes spot { 0% { opacity: 0; transform: perspective(700px) rotateY(-100deg) scale(0.6); } 18% { opacity: 1; transform: perspective(700px) rotateY(8deg) scale(1.05); } 26%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(0.7); } }
 @keyframes deal { from { opacity: 0; transform: translateY(-14px) scale(0.92); } }

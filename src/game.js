@@ -156,6 +156,13 @@ export function reveal(state, { team, role, index, by }, now = Date.now()) {
   return next.left <= 1 ? passTurn(next, now) : { ...next, left: next.left - 1 }
 }
 
+/** هل آخر ما حدث بين الحالتين أن فريقًا كشف بطاقة فريق آخر؟ المحايدة والسوداء لا تُحسبان. */
+export function hitOtherTeam(before, after) {
+  if (before.gameId !== after.gameId || after.log.length <= before.log.length) return false
+  return isOtherTeam(after.log.at(-1))
+}
+export const isOtherTeam = (e) => e.t === 'reveal' && e.k !== NEUTRAL && e.k !== BLACK && e.k !== e.team
+
 /** reason: pass لاعب من الفريق يكتفي بما خمّن، skip المشرف يتخطى الدور، time انتهى الوقت. */
 export function endTurn(state, { reason = 'pass', team, role, by } = {}, now = Date.now()) {
   if (state.phase !== 'play') return null

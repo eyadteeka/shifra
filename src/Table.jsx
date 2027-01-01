@@ -10,6 +10,7 @@ import { Brand } from './Brand.jsx'
 import { Avatar, avatarOf } from './Avatar.jsx'
 import { begin } from './Lobby.jsx'
 import { cuesFor, play } from './sound.js'
+import { Laugh } from './Laugh.jsx'
 
 const countText = (n) => (n === UNLIMITED ? '∞' : n)
 
@@ -164,6 +165,7 @@ export function Table({ room, state, players, everyone, me, canHost, ready, mana
       </div>
 
       <Spotlight state={state} />
+      <Laugh state={state} />
 
       <aside className="side">
         <div className={`teams n${teams}`}>
