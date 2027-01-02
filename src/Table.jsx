@@ -1,18 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
-import { BLACK, LAYOUTS, UNLIMITED, clueProblem, endTurn, giveClue, mayAct, remaining, reveal, toLobby, visibleCards } from './game.js'
+import { BLACK, UNLIMITED, clueProblem, endTurn, giveClue, mayAct, reveal, toLobby, visibleCards } from './game.js'
 import { TEAMS, kindClass, kindName, missingText, triesText, wordSpan } from './teams.js'
 import { knocking, missingRoles } from './access.js'
 import { readSeat, saveSeat } from './identity.js'
-import { TeamPanel, Name } from './Roster.jsx'
+import { Log, LogStrip, countText } from './Log.jsx'
+import { Name, TeamCard, TeamPanel, cardText } from './Roster.jsx'
 import { MatchMenu, Sheet } from './Host.jsx'
-import { useKeyboardInset, useWide } from './screen.js'
+import { useKeyboardInset, useSides, useWide } from './screen.js'
 import { Brand } from './Brand.jsx'
 import { Avatar, avatarOf } from './Avatar.jsx'
 import { begin } from './Lobby.jsx'
 import { cuesFor, play } from './sound.js'
 import { Laugh } from './Laugh.jsx'
-
-const countText = (n) => (n === UNLIMITED ? '∞' : n)
 
 function statusFor(state, me) {
   const turn = `الفريق ${TEAMS[state.turn].name}`
@@ -71,9 +70,9 @@ export function Table({ room, state, players, everyone, me, canHost, ready, mana
   // ما هو مفتوح فوق اللوح: الضبط أو الفرق والسجل.
   const [open, setOpen] = useState(null)
   const wide = useWide()
+  const sides = useSides()
   const typing = useKeyboardInset()
   const { teams } = state.settings
-  const { cols } = LAYOUTS[teams]
   const over = state.phase === 'over'
   const list = Array.from({ length: teams }, (_, i) => i)
 
@@ -115,28 +114,26 @@ export function Table({ room, state, players, everyone, me, canHost, ready, mana
   useEffect(() => setOpen((now) => (now === 'teams' ? null : now)), [mustPlay, me.team, me.role])
   const waiting = canHost ? knocking(state, everyone).length : 0
   const roster = (
-    <>
-      <div className={`teams n${teams}`}>
-        {list.map((t) => <TeamPanel key={t} team={t} state={state} players={players} me={me} room={room} sawKey={sawKey} canHost={canHost} manage={manage} />)}
-      </div>
+    <div className={`teams n${teams}`}>
+      {list.map((t) => <TeamPanel key={t} team={t} state={state} players={players} me={me} room={room} sawKey={sawKey} canHost={canHost} manage={manage} />)}
       {watchers.length > 0 && (
         <section className="watchers"><h3>يتفرجون</h3><ul>{watchers.map((p) => <Name key={p.id} p={p} me={me} host={state.host} manage={manage} />)}</ul></section>
       )}
-      <Log log={state.log} />
-    </>
+    </div>
   )
 
   return (
-    <main className={`table t-${tint}${over ? ' over' : ''}${typing ? ' typing' : ''}`} style={typing ? { '--seen': `${typing.height}px`, '--from': `${typing.top}px` } : undefined}>
+    <main className={`table n${teams} t-${tint}${over ? ' over' : ''}${typing ? ' typing' : ''}`} style={typing ? { '--seen': `${typing.height}px`, '--from': `${typing.top}px` } : undefined}>
       <header className="top">
-        {wide && <Brand />}
-        {!wide && (
-          <button className="scores" aria-label={`الفرق والسجل. ${list.map((t) => scoreText(state, t, me)).join('، ')}`} aria-haspopup="dialog" onClick={() => setOpen('teams')}>
-            {list.map((t) => <Score key={t} team={t} state={state} me={me} now={!over && state.turn === t} />)}
-          </button>
-        )}
+        <Brand />
         <button className="btn quiet gear" aria-label={waiting ? `الضبط، ${waiting} ينتظر الدخول` : 'الضبط'} onClick={() => setOpen('menu')}><Gear />{waiting > 0 && <span className="badge">{waiting}</span>}</button>
       </header>
+
+      {wide ? roster : (
+        <button className={`cards n${teams}`} aria-label={`الفرق والسجل. ${list.map((t) => cardText(state, t, me)).join('، ')}`} aria-haspopup="dialog" onClick={() => setOpen('teams')}>
+          {list.map((t) => <TeamCard key={t} team={t} state={state} players={players} me={me} />)}
+        </button>
+      )}
 
       <div className="status" aria-live="polite">
         {state.clue ? (
@@ -149,17 +146,14 @@ export function Table({ room, state, players, everyone, me, canHost, ready, mana
         <Clock left={left} />
       </div>
 
-      <div className={`board c${state.cards.length}`} style={{ '--cols': cols, '--rows': state.cards.length / cols }}>
+      <div className={`board c${state.cards.length}`}>
         {visibleCards(state, me.role).map((c, i) => (
           <Tile key={`${state.gameId}-${i}`} card={c} index={i} known={isLead || over} drawn={c.r || over || isLead} marks={c.r || over ? [] : marksOn(i)}
             canPick={!c.r && (canGuess || (canClue && c.k === me.team))} marked={!c.r && (planned.includes(i) || myMarks.includes(i))} onMark={(i) => { play((canClue ? planned : myMarks).includes(i) ? 'unpick' : 'pick'); (canClue ? togglePlan : toggle)(i) }} />
         ))}
       </div>
 
-      {/* آخر ما حدث: يملأ ما بقي من الشاشة تحت اللوح، ويختفي إن لم يبقَ مكان. */}
-      {!wide && state.log.length > 0 && (
-        <div className="peek"><ol aria-hidden="true">{state.log.slice(-6).reverse().map((e, i) => <li key={state.log.length - i}><Event e={e} /></li>)}</ol></div>
-      )}
+      {sides ? <Log log={state.log} /> : <LogStrip log={state.log} onOpen={() => setOpen('teams')} />}
 
       <div className={`dock${canClue ? ' asks' : ''}`}>
         {typing && <Clock left={left} />}
@@ -188,8 +182,7 @@ export function Table({ room, state, players, everyone, me, canHost, ready, mana
       <Spotlight state={state} />
       <Laugh state={state} />
 
-      {wide && <aside className="side">{roster}</aside>}
-      {!wide && open === 'teams' && <Sheet label="الفرق والسجل" className="roster" onClose={() => setOpen(null)}>{roster}</Sheet>}
+      {!wide && open === 'teams' && <Sheet label="الفرق والسجل" className="roster" onClose={() => setOpen(null)}>{roster}<Log log={state.log} /></Sheet>}
       {open === 'menu' && <MatchMenu room={room} state={state} everyone={everyone} canHost={canHost} missing={missing} onLeave={onLeave} onRestart={() => begin(room)} onClose={() => setOpen(null)} />}
     </main>
   )
@@ -212,24 +205,6 @@ const Gear = () => (
 
 const Clock = ({ left }) =>
   left != null && <span className={`clock${left <= 10 ? ' low' : ''}`}>{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span>
-
-const scoreText = (state, team, me) =>
-  [`الفريق ${TEAMS[team].name}`, state.out.includes(team) ? 'خرج' : `باقي ${remaining(state, team)}`, state.phase === 'play' && state.turn === team && 'الدور له', me.team === team && (me.role === 'lead' ? 'أنت قائده' : 'أنت لاعب فيه')].filter(Boolean).join(' ')
-
-/** شارة الفريق: ما بقي له على ورقة بلون بطاقاته، ودوري فيه إن كان فريقي. */
-function Score({ team, state, me, now }) {
-  const { key, name } = TEAMS[team]
-  const out = state.out.includes(team)
-  const mine = me.team === team
-  const cls = ['score', `t-${key}`, now && 'now', mine && 'mine', out && 'out'].filter(Boolean).join(' ')
-  return (
-    <span className={cls}>
-      <i className="bust" />
-      {!out && <span className={`count tile-${key}`}><b>{remaining(state, team)}</b><small>باقي</small></span>}
-      <span className="whose">{name}{(out || mine) && <small>{out ? 'خرج' : me.role === 'lead' ? 'أنت القائد' : 'أنت لاعب'}</small>}</span>
-    </span>
-  )
-}
 
 /** التخطي لا رجعة فيه، فيحتاج لمستين. */
 function SkipButton({ disabled, onSkip }) {
@@ -310,28 +285,5 @@ function ClueForm({ state, planned, ready, onGive }) {
       </select>
       <button className="btn main" disabled={!ready}>أعطِ التلميح</button>
     </form>
-  )
-}
-
-function Event({ e }) {
-  return (
-    <>
-      <i className={`dot t-${TEAMS[e.team].key}`} role="img" aria-label={`الفريق ${TEAMS[e.team].name}`} />
-      {e.t === 'clue' && <span>{e.by}: <b>{e.w}</b> {countText(e.n)}</span>}
-      {e.t === 'reveal' && <span>{e.by} كشف <b className={`word tile-${kindClass(e.k)}`}>{e.w}</b></span>}
-      {e.t === 'out' && <span>بطاقة سوداء، خرج الفريق {TEAMS[e.team].name}</span>}
-      {(e.t === 'pass' || e.t === 'skip') && <span>{e.by} تخطى الدور</span>}
-      {e.t === 'time' && <span>انتهى الوقت</span>}
-    </>
-  )
-}
-
-function Log({ log }) {
-  return (
-    <section className="log">
-      <h3>سجل المباراة</h3>
-      {!log.length && <p>تظهر هنا التلميحات والبطاقات المكشوفة.</p>}
-      <ol>{log.map((e, i) => <li key={i}><Event e={e} /></li>).reverse()}</ol>
-    </section>
   )
 }

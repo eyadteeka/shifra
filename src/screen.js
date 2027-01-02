@@ -1,13 +1,17 @@
 // ما تعرفه الواجهة عن الشاشة: هل هي واسعة، وهل لوحة المفاتيح مفتوحة.
 import { useEffect, useState, useSyncExternalStore } from 'react'
 
-const WIDE = '(min-width: 960px)'
-const watch = (fn) => {
-  const q = matchMedia(WIDE)
-  q.addEventListener('change', fn)
-  return () => q.removeEventListener('change', fn)
+const media = (query) => {
+  const watch = (fn) => {
+    const q = matchMedia(query)
+    q.addEventListener('change', fn)
+    return () => q.removeEventListener('change', fn)
+  }
+  return () => useSyncExternalStore(watch, () => matchMedia(query).matches)
 }
-export const useWide = () => useSyncExternalStore(watch, () => matchMedia(WIDE).matches)
+export const useWide = media('(min-width: 960px)')
+/** اللوح في الوسط وعمودان على جانبيه: حاسوب أو هاتف أفقي. الشرط نفسه في styles.css. */
+export const useSides = media('(min-width: 960px), (orientation: landscape) and (min-width: 560px)')
 
 /**
  * الجزء الظاهر من الشاشة حين تفتح لوحة المفاتيح، أو null.

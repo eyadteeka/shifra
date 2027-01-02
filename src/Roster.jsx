@@ -9,7 +9,7 @@ export function Name({ p, me, host, manage }) {
   const face = (
     <>
       <Avatar look={avatarOf(p)} />
-      <span>{p.name}{tag && <small> {tag}</small>}</span>
+      <span>{p.name}{tag && <small>{tag}</small>}</span>
     </>
   )
   return (
@@ -40,26 +40,61 @@ export function TeamPanel({ team, state, players, me, room, sawKey, canHost, man
 
   return (
     <section className={cls} aria-label={`الفريق ${name}`}>
-      <i className="bust" aria-hidden="true" />
       <header>
+        <i className="bust" aria-hidden="true" />
+        {playing && !out && <Count state={state} team={team} />}
         <h2>{name}</h2>
-        {playing && (out ? <span className="outtag">خرج</span> : <strong className="left">{remaining(state, team)}</strong>)}
+        {out && <span className="tag">خرج</span>}
       </header>
-      <div className="role">
+      <div className="role lead">
         <h3>القائد</h3>
-        <ul>{leads.map((p) => <Name key={p.id} p={p} me={me} host={state.host} manage={manage} />)}</ul>
-        {!leads.some((p) => p.online) && mayLead && (
-          <button className="btn small" onClick={() => sit('lead')}>كن القائد</button>
-        )}
+        <ul>
+          {leads.map((p) => <Name key={p.id} p={p} me={me} host={state.host} manage={manage} />)}
+          {!leads.some((p) => p.online) && (mayLead ? <Seat onClick={() => sit('lead')}>كن القائد</Seat> : !leads.length && <li className="none">لا أحد بعد</li>)}
+        </ul>
       </div>
       <div className="role">
         <h3>اللاعبون</h3>
-        <ul>{guessers.map((p) => <Name key={p.id} p={p} me={me} host={state.host} manage={manage} />)}</ul>
-        {!(me.team === team && me.role === 'guess') && mayGuess && (
-          <button className="btn small" onClick={() => sit('guess')}>انضم لاعبًا</button>
-        )}
+        <ul>
+          {guessers.map((p) => <Name key={p.id} p={p} me={me} host={state.host} manage={manage} />)}
+          {!(me.team === team && me.role === 'guess') && mayGuess ? <Seat onClick={() => sit('guess')}>انضم لاعبًا</Seat> : !guessers.length && <li className="none">لا أحد بعد</li>}
+        </ul>
         {full && !midGame && <p className="full">اكتمل الفريق</p>}
       </div>
     </section>
   )
 }
+
+/** مقعد فارغ: على هيئة اسم لاعب، ولمسه يجلسك فيه. */
+const Seat = ({ onClick, children }) => <li><button type="button" className="seat" onClick={onClick}><i aria-hidden="true">+</i>{children}</button></li>
+
+/** ما بقي للفريق، على ورقة بلون بطاقاته: تربط الفريق الأحمر ببطاقاته البرتقالية. */
+const Count = ({ state, team }) => <span className={`count tile-${TEAMS[team].key}`}><b>{remaining(state, team)}</b><small>باقي</small></span>
+
+export const cardText = (state, team, me) =>
+  [`الفريق ${TEAMS[team].name}`, state.out.includes(team) ? 'خرج' : `باقي ${remaining(state, team)}`, state.phase === 'play' && state.turn === team && 'الدور له', me.team === team && (me.role === 'lead' ? 'أنت قائده' : 'أنت لاعب فيه')].filter(Boolean).join(' ')
+
+/** الفريق مصغرًا على الهاتف: الباقي له، ودوري فيه، وقائده ولاعبوه. */
+export function TeamCard({ team, state, players, me }) {
+  const { key, name } = TEAMS[team]
+  const out = state.out.includes(team)
+  const mine = me.team === team
+  const mates = players.filter((p) => p.team === team)
+  const lead = mates.find((p) => p.role === 'lead')
+  const crew = mates.filter((p) => p.role === 'guess')
+  const shown = crew.length > 4 ? crew.slice(0, 3) : crew
+  const cls = ['card', `t-${key}`, state.phase === 'play' && state.turn === team && 'now', mine && 'mine', out && 'out'].filter(Boolean).join(' ')
+  return (
+    <span className={cls}>
+      <i className="bust" />
+      <span className="title">
+        {!out && <Count state={state} team={team} />}
+        <span>{name}{(out || mine) && <small className="tag">{out ? 'خرج' : me.role === 'lead' ? 'أنت القائد' : 'أنت لاعب'}</small>}</span>
+      </span>
+      <span className="crew lead">{lead ? <Mate p={lead} /> : 'بلا قائد'}</span>
+      <span className="crew">{shown.map((p) => <Mate key={p.id} p={p} />)}{crew.length > shown.length && <em>+{crew.length - shown.length}</em>}</span>
+    </span>
+  )
+}
+
+const Mate = ({ p }) => <span className={`mate${p.online ? '' : ' away'}`}><Avatar look={avatarOf(p)} /><span>{p.name}</span></span>
