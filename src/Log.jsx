@@ -20,7 +20,7 @@ const Head = ({ round: { team, clue } }) => (
 export function Log({ log }) {
   return (
     <section className={`log${log.length ? '' : ' empty'}`} tabIndex={log.length ? 0 : undefined} aria-label="سجل المباراة">
-      <h3>السجل</h3>
+      <h3>سجل المباراة</h3>
       {!log.length && <p>يبدأ مع أول تلميح.</p>}
       <ol>
         {rounds(log).map((round, i) => (
@@ -33,22 +33,5 @@ export function Log({ log }) {
         )).reverse()}
       </ol>
     </section>
-  )
-}
-
-/** آخر الأدوار، سطر لكل دور. لمسه يفتح السجل كاملًا. */
-export function LogStrip({ log, onOpen }) {
-  if (!log.length) return <p className="strip empty">يبدأ السجل مع أول تلميح</p>
-  return (
-    <div className="strip">
-      <button type="button" aria-label="افتح السجل والفرق" onClick={onOpen}>
-        {rounds(log).slice(-6).reverse().map((round, i) => (
-          <span key={i} className="line">
-            <Head round={round} />
-            {round.events.map((e, j) => e.t === 'reveal' ? <Word key={j} e={e} /> : <small key={j}>{e.t === 'out' ? 'خرج' : e.t === 'time' ? 'انتهى الوقت' : 'تخطى'}</small>)}
-          </span>
-        ))}
-      </button>
-    </div>
   )
 }

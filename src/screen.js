@@ -10,8 +10,6 @@ const media = (query) => {
   return () => useSyncExternalStore(watch, () => matchMedia(query).matches)
 }
 export const useWide = media('(min-width: 960px)')
-/** اللوح في الوسط وعمودان على جانبيه: حاسوب أو هاتف أفقي. الشرط نفسه في styles.css. */
-export const useSides = media('(min-width: 960px), (orientation: landscape) and (min-width: 560px)')
 
 /**
  * الجزء الظاهر من الشاشة حين تفتح لوحة المفاتيح، أو null.

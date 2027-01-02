@@ -42,8 +42,8 @@ export function TeamPanel({ team, state, players, me, room, sawKey, canHost, man
     <section className={cls} aria-label={`الفريق ${name}`}>
       <header>
         <i className="bust" aria-hidden="true" />
-        {playing && !out && <Count state={state} team={team} />}
         <h2>{name}</h2>
+        {playing && !out && <Count state={state} team={team} />}
         {out && <span className="tag">خرج</span>}
       </header>
       <div className="role lead">
@@ -68,8 +68,8 @@ export function TeamPanel({ team, state, players, me, room, sawKey, canHost, man
 /** مقعد فارغ: على هيئة اسم لاعب، ولمسه يجلسك فيه. */
 const Seat = ({ onClick, children }) => <li><button type="button" className="seat" onClick={onClick}><i aria-hidden="true">+</i>{children}</button></li>
 
-/** ما بقي للفريق، على ورقة بلون بطاقاته: تربط الفريق الأحمر ببطاقاته البرتقالية. */
-const Count = ({ state, team }) => <span className={`count tile-${TEAMS[team].key}`}><b>{remaining(state, team)}</b><small>باقي</small></span>
+/** كم بطاقة بقيت للفريق. */
+const Count = ({ state, team }) => <span className="count"><b>{remaining(state, team)}</b><small>باقي</small></span>
 
 export const cardText = (state, team, me) =>
   [`الفريق ${TEAMS[team].name}`, state.out.includes(team) ? 'خرج' : `باقي ${remaining(state, team)}`, state.phase === 'play' && state.turn === team && 'الدور له', me.team === team && (me.role === 'lead' ? 'أنت قائده' : 'أنت لاعب فيه')].filter(Boolean).join(' ')
@@ -88,9 +88,10 @@ export function TeamCard({ team, state, players, me }) {
     <span className={cls}>
       <i className="bust" />
       <span className="title">
-        {!out && <Count state={state} team={team} />}
-        <span>{name}{(out || mine) && <small className="tag">{out ? 'خرج' : me.role === 'lead' ? 'أنت القائد' : 'أنت لاعب'}</small>}</span>
+        <b>{name}</b>
+        {(out || mine) && <small className="tag">{out ? 'خرج' : 'فريقك'}</small>}
       </span>
+      {!out && <Count state={state} team={team} />}
       <span className="crew lead">{lead ? <Mate p={lead} /> : 'بلا قائد'}</span>
       <span className="crew">{shown.map((p) => <Mate key={p.id} p={p} />)}{crew.length > shown.length && <em>+{crew.length - shown.length}</em>}</span>
     </span>
